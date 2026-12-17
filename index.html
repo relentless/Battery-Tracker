@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Battery log</title>
+<meta name="description" content="Track the measured capacity of rechargeable AA and AAA cells over time.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b3f97" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#07183a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:Nunito;src:url(fonts/nunito.woff2) format('woff2');font-weight:200 1000;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#0b3f97,#07183a);--deep:light-dark(#072f75,#040f26);--on:#fff;--soft:#c9dcff;
+--card:light-dark(#fff,#10213f);--ink:light-dark(#0c1b36,#eef4ff);--mute:light-dark(#51607a,#a9b9d6);--line:light-dark(#d5dbe5,#2d4270);
+--ok:#2f8bf0;--act:light-dark(#0b57d0,#7db4ff);--acton:light-dark(#fff,#061430);--bad:light-dark(#b81d18,#ff8d86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+h1,h2,p{margin:0}h1,h2{line-height:1.1;font-weight:900}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:8px 16px;font-weight:700;cursor:pointer;background:none}
+:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+.wrap{max-width:1000px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header .wrap{padding-top:22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:34px}
+.hb{display:flex;gap:8px;flex:none}
+.ghost{background:var(--deep);color:#fff}
+#sum{color:var(--soft);padding-top:6px}
+#note{background:#ffd54a;color:#2b2000;border-radius:12px;padding:10px 14px;margin-top:12px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding-top:16px}
+.seg{display:flex;background:var(--deep);border-radius:12px;padding:3px}
+.seg button{min-height:40px;padding:4px 14px;color:var(--soft);border-radius:9px}
+.seg button[aria-pressed=true]{background:#fff;color:#072f75}
+.tools select{background:var(--deep);border:0;border-radius:12px;min-height:46px;padding:0 12px;color:#fff;flex:1 1 100%;max-width:420px}
+#find{background:#fff;color:#0c1b36;border:0;min-height:46px;flex:1 1 100%;max-width:420px;color-scheme:light}#find::placeholder{color:#51607a}
+</style>
+<header><div class="wrap"><h1>Battery log</h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
+<div class="wrap">
+<p id="sum">Loading your cells…</p>
+<p id="note" hidden role="status"></p>
+<div class="tools" id="tools" hidden>
+ <div class="seg" id="view" role="group" aria-label="View"><button data-v="rack">Rack</button><button data-v="list">List</button></div>
+ <div class="seg" id="filter" role="group" aria-label="Size"><button data-v="all">All</button><button data-v="AA">AA</button><button data-v="AAA">AAA</button></div>
+ <select id="sort" aria-label="Sort cells"><option value="match">Matched sets</option><option value="label">Sort by label</option><option value="weak">Weakest first</option><option value="old">Longest untested first</option><option value="age">Oldest first</option></select>
+ <input id="find" type="search" placeholder="Find a label or year" aria-label="Find a battery" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" hidden>
+</div>
+</div>
+
+<style>
+.rack{padding-top:24px}.rack h2{font-size:22px}.rack h2 small{font-size:14px;font-weight:500;color:var(--soft);margin-inline-start:8px}
+.key{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);padding-top:10px;max-width:420px}.key i{flex:1;display:flex;height:12px;border-radius:6px;overflow:hidden;border:2px solid #fff}.key u{flex:1}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:18px 6px;padding-top:14px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,328px),1fr));gap:22px 20px;padding-top:18px}
+.set h3,.rt{font-size:17px;margin:0 0 8px}.rt{margin-top:26px}.set small{font-size:14px;font-weight:500;color:var(--soft);margin-inline-start:8px}
+.prs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pr{grid-column:span var(--n);background:var(--deep);border-radius:14px;padding:4px 2px 8px;text-align:center}
+.pr>div{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}.pr p{font-size:13px;color:var(--soft);border-top:1px solid #ffffff38;margin:4px 10px 0;padding-top:5px}
+.pr .can{box-shadow:none}.pr .cell:hover{background:#ffffff1a}
+.cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 2px;color:#fff;line-height:1.25;text-align:center}
+.cell:hover{background:var(--deep)}
+.can{display:block;position:relative;width:44px;height:134px;margin:8px 0 9px;border-radius:7px;background:#fff;box-shadow:5px 5px 0 var(--deep)}
+.can::before{content:"";position:absolute;top:-7px;left:50%;width:34%;height:7px;margin-left:-17%;border-radius:3px 3px 0 0;background:#cfd6df}
+.can::after{content:"";position:absolute;inset:0;border-radius:7px;background:linear-gradient(90deg,#0002,#fff6 28%,#fff0 50%,#0003)}
+.AAA .can{width:32px;height:118px}
+.can i{position:absolute;inset:auto 3px 3px;border-radius:4px;background:var(--ok)}
+.cell b{font-size:16px;font-weight:900;max-width:100%;overflow-wrap:anywhere}.cell span{font-size:14px}.cell em{font-style:normal;font-size:13px;color:var(--soft)}
+#list table{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
+#list th{text-align:start;padding:0}#list th button{color:var(--soft);padding:8px 0;font-size:14px;white-space:nowrap}#list th[aria-sort] button{color:#fff;font-weight:900}
+#list td{border-top:1px solid #ffffff2e;padding:0 8px 0 0}#list tbody tr{cursor:pointer}#list tbody tr:hover{background:var(--deep)}
+#list td button{width:100%;text-align:start;padding:8px 0;font-weight:900;overflow-wrap:anywhere}#list td small{font-weight:500;color:var(--soft);font-size:13px;margin-inline-start:6px}
+#list .n{text-align:end;padding-inline-end:0;white-space:nowrap}#list .n button{width:auto}#list .n i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;margin-inline-start:8px;vertical-align:-2px}
+#list>p{padding-top:20px}
+#empty{padding-top:34px;text-align:center}#empty .row{display:flex;justify-content:center;align-items:flex-end;gap:18px;padding-bottom:24px}
+#empty h2{font-size:28px}#empty p{max-width:34em;margin:10px auto 0;color:var(--soft)}
+#showRet{color:var(--soft);margin-top:22px;text-decoration:underline;padding-inline:0}
+.bar{position:fixed;inset:auto 0 0;background:var(--deep);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.bar div{max-width:520px;margin:auto;display:flex;gap:10px}.bar button{flex:1;min-height:50px}
+.bar .main{background:#ffd54a;color:#1d1700}.bar .alt{background:#fff;color:#072f75}
+</style>
+<main class="wrap">
+<div id="racks"></div><div id="list" hidden></div>
+<section id="empty" hidden>
+ <div class="row" aria-hidden="true"><span class="can"><i style="height:95%;background:#16a048"></i></span><span class="can"><i style="height:76%;background:#f7a808"></i></span><span class="AAA"><span class="can"><i style="height:89%;background:#b0cc20"></i></span></span><span class="AAA"><span class="can"><i style="height:40%;background:#d6181f"></i></span></span></div>
+ <h2>Add your first cells</h2><p>Enter the ID on each cell, then log the capacity your charger reports whenever you run a test.</p>
+</section>
+<button id="showRet" hidden></button>
+</main>
+<nav class="bar" id="bar" hidden><div><button class="alt" id="openAdd">Add cells</button><button class="main" id="openLog">Log tests</button></div></nav>
+
+<style>
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(620px,100%);max-width:100%;max-height:94dvh;border-radius:20px;overflow-y:auto}
+dialog::backdrop{background:#020a1cb3}
+@media(max-width:640px){dialog{margin:auto 0 0;border-radius:20px 20px 0 0}}
+.in{padding:18px 16px 24px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--card);padding:12px 16px 8px;z-index:2}
+.top h2{font-size:26px;overflow-wrap:anywhere}.top button{color:var(--act)}
+form,.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--mute)}
+.wide{grid-column:1/-1}
+input,select.f,textarea{width:100%;min-height:46px;font-size:16px;font-weight:500;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
+select.f option{background:var(--card)}
+.go{background:var(--act);color:var(--acton)}.sec{border:1.5px solid var(--line);color:var(--ink)}.del{color:var(--bad)}
+button:disabled{opacity:.5}
+.err{color:var(--bad);font-weight:700}.err:empty{display:none}
+.hint{color:var(--mute);font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+h3{font-size:18px;margin:24px 0 10px;font-weight:900}
+</style>
+
+<dialog id="addDlg" aria-labelledby="addH"><div class="top"><h2 id="addH">Add cells</h2><button data-close>Close</button></div><div class="in">
+<form id="addF" novalidate>
+ <div class="seg wide" id="aHow" role="group" aria-label="How to add"><button type="button" data-v="one" style="flex:1">One at a time</button><button type="button" data-v="many" style="flex:1">Numbered batch</button></div>
+ <label class="wide" data-one>Cell ID, exactly as labelled<input id="aId" maxlength="30" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+ <label>Type<select class="f" id="aModel"></select></label>
+ <label>Size<select class="f" id="aSize"><option>AA</option><option>AAA</option></select></label>
+ <label>Rated capacity (mAh)<input id="aRated" type="number" inputmode="numeric"></label>
+ <label>Year acquired, optional<input id="aYear" type="number" inputmode="numeric" placeholder="e.g. 2021"></label>
+ <label data-many>How many<input id="aCount" type="number" inputmode="numeric" value="4"></label>
+ <label data-many>Label starts with<input id="aPre" maxlength="12" autocomplete="off"></label>
+ <label data-many>First number<input id="aFrom" type="number" inputmode="numeric"></label>
+ <p class="wide hint" id="aPrev" data-many></p>
+ <p class="wide" id="aOk" role="status" style="font-weight:700" hidden></p>
+ <p class="wide err" id="aErr" role="alert"></p>
+ <button class="go wide" id="aGo">Add cells</button>
+</form></div></dialog>
+
+<style>
+.lrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.lrow b{display:block;line-height:1.2;overflow-wrap:anywhere}.lrow small{color:var(--mute);font-size:13px}
+.lhead{font-size:14px;font-weight:700;color:var(--mute);border:0}
+#lgF{display:block}#lgF .go{width:100%;margin-top:14px;position:sticky;bottom:10px}
+</style>
+<dialog id="logDlg" aria-labelledby="logH"><div class="top"><h2 id="logH">Log tests</h2><button data-close>Close</button></div><div class="in">
+<form id="lgF" novalidate>
+ <div class="form"><label>Test date<input id="lDate" type="date"></label>
+ <label>Show<select class="f" id="lSize"><option value="all">All sizes</option><option>AA</option><option>AAA</option></select></label>
+ <label class="wide">Charger mode<select class="f" id="lMode"><option value="refresh">Refresh &amp; Analyze</option><option value="discharge">Discharge</option><option value="breakin">Break-in</option><option value="">Other or not sure</option></select></label>
+ <label id="lAAb">AA discharge rate (A)<input id="lAA" type="number" inputmode="decimal" step="any" placeholder="e.g. 0.4"></label>
+ <label id="lAAAb">AAA discharge rate (A)<input id="lAAA" type="number" inputmode="decimal" step="any" placeholder="e.g. 0.2"></label></div>
+ <p class="hint" style="padding:10px 0">Use the same mode and rate each time so results compare. Fill in only the cells you tested; resistance and rate are optional.</p>
+ <div class="lrow lhead"><span>Cell</span><span>Capacity, mAh</span><span>Resist., mΩ</span></div>
+ <div id="lRows"></div>
+ <p class="err" id="lErr" role="alert"></p>
+ <button class="go" id="lGo">Save tests</button>
+</form></div></dialog>
+
+<style>
+#big{display:flex;flex-wrap:wrap;gap:4px 26px;align-items:end}#big div{line-height:1.2}#big b{display:block;font-size:34px;font-weight:900}#big span{color:var(--mute);font-size:14px}
+#state{font-weight:700;padding:8px 0 0}
+svg{display:block;width:100%;height:210px;overflow:visible}svg text{fill:var(--mute);font-size:13px;font-weight:500}svg .v{fill:var(--ink);font-weight:900;font-size:14px}
+#rBox svg{height:130px}
+.h{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px;border-top:1px solid var(--line);padding:6px 0}
+.h button{padding:6px 10px;color:var(--act)}.h button.del{color:var(--bad)}.h small{color:var(--mute);display:block;font-size:14px;overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);margin-top:22px}summary{min-height:48px;display:flex;align-items:center;font-weight:900;font-size:18px;cursor:pointer}summary::after{content:"Show";margin-left:auto;font-size:14px;color:var(--act)}details[open] summary::after{content:"Hide"}
+</style>
+<dialog id="cellDlg" aria-labelledby="cH"><div class="top"><h2 id="cH"></h2><button data-close>Close</button></div><div class="in">
+ <div id="big"></div><p id="state"></p>
+ <div id="cBox"><h3>Capacity over time</h3><svg id="cSvg" role="img" aria-label="Capacity over time, values listed under Test history"></svg></div>
+ <div id="rBox"><h3>Resistance over time</h3><svg id="rSvg" role="img" aria-label="Resistance over time, values listed under Test history"></svg></div>
+ <h3 id="tH">Add a test</h3>
+ <form id="tF" novalidate>
+  <label>Capacity (mAh)<input id="tMah" type="number" inputmode="numeric"></label>
+  <label>Resistance (mΩ), optional<input id="tMo" type="number" inputmode="decimal" step="any"></label>
+  <label>Charger mode<select class="f" id="tMode"><option value="refresh">Refresh &amp; Analyze</option><option value="discharge">Discharge</option><option value="breakin">Break-in</option><option value="">Other or not sure</option></select></label>
+  <label id="tRateB">Discharge rate (A)<input id="tRate" type="number" inputmode="decimal" step="any"></label>
+  <label>Date<input id="tDate" type="date"></label>
+  <label>Note, optional<input id="tNote" maxlength="120" autocomplete="off"></label>
+  <p class="wide err" id="tErr" role="alert"></p>
+  <div class="wide btns"><button class="go" id="tGo" style="flex:1">Save test</button><button class="sec" type="button" id="tCancel" hidden>Cancel</button></div>
+ </form>
+ <h3>Test history</h3><div id="hist"></div>
+ <details id="dBox"><summary>Cell details</summary>
+ <form id="dF" novalidate>
+  <label>Label<input id="dLabel" maxlength="30" autocomplete="off"></label>
+  <label>Rated capacity (mAh)<input id="dRated" type="number" inputmode="numeric"></label>
+  <label>Type<input id="dModel" maxlength="40" autocomplete="off"></label>
+  <label>Year acquired<input id="dYear" type="number" inputmode="numeric"></label>
+  <label class="wide">Where it's used<input id="dPlace" maxlength="60" autocomplete="off"></label>
+  <label class="wide">Notes<textarea id="dNotes" rows="2" maxlength="500"></textarea></label>
+  <p class="wide err" id="dErr" role="alert"></p>
+  <button class="go wide" id="dGo">Save details</button>
+  <div class="wide btns"><button class="sec" type="button" id="dRet"></button><button class="del" type="button" id="dDel">Delete cell</button></div>
+ </form></details>
+</div></dialog>
+
+<dialog id="bkDlg" aria-labelledby="bH"><div class="top"><h2 id="bH">Back up</h2><button data-close>Close</button></div><div class="in">
+ <p>Your data is kept only in this browser on this device. Share a backup to Dropbox, OneDrive or anywhere else so you can get it back.</p>
+ <p class="hint" id="bLast" style="padding:6px 0 0"></p><p class="hint" id="bKeep" style="padding:0 0 14px"></p>
+ <div class="btns"><button class="go" id="bShare">Share backup</button><button class="sec" id="bJson">Save to this device</button><button class="sec" id="bCsv">Save as CSV</button><button class="sec" id="bCopy">Copy backup text</button></div>
+ <p class="hint" style="padding-top:10px">The backup file can be restored here. The CSV is for Excel or Sheets.</p>
+ <h3>Restore</h3><p style="padding-bottom:10px">Adds any cells and tests in the file that are missing here. Nothing is removed.</p>
+ <label>Backup file (.json or .txt)<input type="file" id="bFile" accept=".json,.txt,application/json,text/plain"></label>
+ <p id="bMsg" role="status" style="padding-top:12px;font-weight:700"></p>
+</div></dialog>
+
+<style>
+#toast{position:fixed;inset:auto 16px 92px;margin:auto;max-width:440px;background:#ffd54a;color:#1d1700;border-radius:14px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:52px;font-weight:700;z-index:9}
+#toast button{text-decoration:underline}
+</style>
+<div id="toast" hidden role="status"><span></span><button>Undo</button></div>
+
+<script src="store.js"></script>
+<script>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const isDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(new Date(s+'T12:00'));
+const ts=s=>new Date(s+'T12:00').getTime();
+const fmt=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const nf=n=>Number(n).toLocaleString('en-GB');
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const MODE={refresh:'Refresh & Analyze',discharge:'Discharge',breakin:'Break-in'};
+const setup=r=>[MODE[r.mode],r.rate&&r.rate+' A'].filter(Boolean).join(', ');
+const badRate=e=>e.validity.badInput||e.value!==''&&!(+e.value>0&&+e.value<=5)?'Enter the discharge rate in amps, such as 0.4, or leave it blank.':'';
+const saved=k=>ls.get('bl-'+k);
+const MODELS=[['eneloop',1900,750],['eneloop pro',2500,930],['eneloop lite',950,550],['Other','','']];
+
+let db=null,live=false,cells=[],cur=null,editing=null,showRet=false;
+let filter=ls.get('bl-filter')||'all',sort=ls.get('bl-view')||'match';
+if(!['all','AA','AAA'].includes(filter))filter='all';
+if(!['match','label','weak','old','age'].includes(sort))sort='match';
+$('sort').value=sort;
+let view=ls.get('bl-home')==='list'?'list':'rack',by=(ls.get('bl-list')||'label+').match(/^(label|year|mah)([+-])$/)?ls.get('bl-list')||'label+':'label+';
+
+const okYear=y=>Number.isInteger(y)&&y>=1990&&y<=new Date().getFullYear();
+const badYear=e=>e.validity.badInput||e.value!==''&&!okYear(+e.value)?'Enter a four-digit year from 1990 to '+new Date().getFullYear()+', or leave it blank.':'';
+const order=r=>[...r].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0));
+const last=c=>c.readings[c.readings.length-1];
+const pct=c=>last(c)&&c.rated?Math.round(last(c).mah/c.rated*100):null;
+/* colour: green at rated or above, down to solid red at 10/19 of rated (1000 of 1900 mAh), in 9 steps (100 mAh each on a 1900 mAh AA) */
+const RED=10/19,STOPS=[[214,24,31],[236,92,18],[247,168,8],[176,204,32],[22,160,72]];
+const tint=(mah,rated)=>{if(!rated)return'var(--ok)';const t=Math.max(0,Math.min(1,Math.floor((mah/rated-RED)/(1-RED)*9+1e-6)/9))*4,i=Math.min(3,Math.floor(t)),f=t-i;
+ return'rgb('+STOPS[i].map((v,k)=>Math.round(v+(STOPS[i+1][k]-v)*f)).join(',')+')'};
+const key=l=>{const rs=new Set(l.filter(c=>c.rated).map(c=>c.rated));if(!rs.size)return'';const one=rs.size===1?[...rs][0]:0,R=one||19;
+ return`<div class="key"><span>${one?nf(Math.round(one*RED/10)*10)+' or less':'53% or less'}</span><i>${Array.from({length:10},(_,k)=>`<u style="background:${tint(R*(RED+(1-RED)*k/9),R)}"></u>`).join('')}</i><span>${one?nf(one)+'+ mAh':'Rated or more'}</span></div>`};
+const clean=(id,d)=>({id,label:String(d.label??'?'),size:d.size==='AAA'?'AAA':'AA',model:String(d.model??''),rated:+d.rated||0,place:String(d.place??''),notes:String(d.notes??''),since:isDate(d.since)?d.since:'',year:okYear(+d.year)?+d.year:isDate(d.since)&&d.year===undefined?+d.since.slice(0,4):null,retired:!!d.retired,
+ readings:order((Array.isArray(d.readings)?d.readings:[]).filter(r=>r&&isDate(r.d)&&+r.mah>0).map(r=>({id:String(r.id||uid()),d:r.d,t:+r.t||0,mah:+r.mah,mo:+r.mo>0?+r.mo:null,note:String(r.note??''),mode:MODE[r.mode]?r.mode:'',rate:+r.rate>0?+r.rate:null})))});
+const body=c=>{const{id,...b}=c;return b};
+const byLabel=(a,b)=>a.label.localeCompare(b.label,'en',{numeric:true});
+
+function note(t){$('note').hidden=!t;$('note').textContent=t||''}
+function errText(e){const c=e&&e.code;return c==='quota_exceeded'?'This device is out of storage. Free up some space, then try again.':c==='missing'?'That cell was deleted in another window.':"Couldn't save. Close the app, open it again and retry."}
+async function act(btn,err,fn){
+ if(btn.disabled)return;err.textContent='';
+ if(!live){err.textContent='Your saved data is still loading. Try again in a moment.';return}
+ btn.disabled=true;const tm=setTimeout(()=>err.textContent='Still saving. Keep this open until it finishes.',8000);
+ try{const m=await fn();clearTimeout(tm);err.textContent=m||''}catch(e){clearTimeout(tm);err.textContent=errText(e)}
+ btn.disabled=false}
+const ref=id=>{const d=db.doc('cells/'+id),w=f=>async x=>{await f(x);if(!ls.get('bl-first'))ls.set('bl-first',today());ls.set('bl-changed',today());remind()};return{set:w(d.set),update:w(d.update),delete:w(d.delete)}};
+/* remind when there are changes and the last backup is 30 days old, or 7 days after the first entry if there has never been one */
+function remind(){const b=ls.get('bl-backup'),base=b||ls.get('bl-first'),ch=ls.get('bl-changed');if(!live)return;
+ const days=base&&isDate(base)?Math.round((ts(today())-ts(base))/864e5):0;
+ note(cells.length&&ch&&ch>=base&&days>=(b?30:7)?(b?'Last backup was '+days+' days ago.':"You haven't backed up yet.")+' Tap Back up to keep a copy somewhere safe.':'')}
+let tT;
+function toast(msg,undo){const t=$('toast');(document.querySelector('dialog[open]')||document.body).append(t);
+ t.firstElementChild.textContent=msg;const b=t.lastElementChild;b.hidden=!undo;b.disabled=false;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,undo?8000:3000);
+ b.onclick=async()=>{b.disabled=true;try{await undo();t.hidden=true}catch(e){toast(errText(e))}}}
+
+/* matched sets: tested cells of one rating, sorted by capacity, cut into fours with any 1 to 3 left over placed where the total mismatch is smallest */
+const mah=c=>last(c).mah,gap=g=>g.length?mah(g[0])-mah(g[g.length-1]):0;
+const pairs=g=>g.length<3?[g]:g.length===3?(mah(g[0])-mah(g[1])<=mah(g[1])-mah(g[2])?[g.slice(0,2),g.slice(2)]:[g.slice(0,1),g.slice(1)]):[g.slice(0,2),g.slice(2)];
+function cut(l){const q=Math.floor(l.length/4),m=l.length%4;let best,cost=Infinity;
+ for(let k=0;k<=(m?q:0);k++){const gs=[];let i=0;for(let j=0;j<q+(m?1:0);j++){const n=m&&j===k?m:4;gs.push(l.slice(i,i+=n))}
+  const c=gs.reduce((t,g)=>t+gap(g)+pairs(g).reduce((u,x)=>u+gap(x),0),0);if(c<=cost){cost=c;best=gs}}
+ return best||[]}
+function matched(list,one){const t=list.filter(last),un=list.filter(c=>!last(c)).sort(byLabel),rs=[...new Set(t.map(c=>c.rated))].sort((a,b)=>b-a);
+ const apart=g=>gap(g)?nf(gap(g))+' apart':'Same mAh';
+ const h=rs.map(r=>{const l=t.filter(c=>c.rated===r).sort((a,b)=>mah(b)-mah(a)||byLabel(a,b));
+  return(rs.length>1?`<h3 class="rt">Rated ${nf(r)} mAh</h3>`:'')+`<div class="sets">${cut(l).map(g=>{const f=gap(g)/mah(g[0]),n=g.length;
+   return`<section class="set"><h3>${['','Spare','Pair','Set of 3','Set of 4'][n]}${n>1?`<small>${f<=.05?'Close match':f<=.1?'Fair match':'Loose match'}${n>2?', '+(gap(g)?nf(gap(g))+' mAh apart':'same mAh'):''}</small>`:''}</h3><div class="prs">${pairs(g).map(x=>`<div class="pr" style="--n:${x.length}"><div>${x.map(one).join('')}</div>${x.length>1?`<p>${apart(x)}</p>`:''}</div>`).join('')}</div></section>`}).join('')}</div>`}).join('');
+ return h+(un.length?`<h3 class="rt">Not tested yet</h3><div class="cells">${un.map(one).join('')}</div>`:'')}
+
+/* list */
+function drawList(){const[k,d]=[by.slice(0,-1),by.slice(-1)==='-'?-1:1],q=$('find').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const val={label:()=>0,year:c=>c.year,mah:c=>last(c)?.mah}[k];
+ const rows=cells.filter(c=>(filter==='all'||c.size===filter)&&q.every(w=>(c.label+' '+(c.year||'')+' '+c.place).toLowerCase().includes(w)))
+  .sort((a,b)=>{const x=val(a),y=val(b);if(x==null||y==null)return(x==null)-(y==null)||byLabel(a,b);return k==='label'?byLabel(a,b)*d:(x-y)*d||byLabel(a,b)});
+ const th=(id,t,c='')=>`<th scope="col"${c}${k===id?` aria-sort="${d>0?'ascending':'descending'}"`:''}><button data-by="${id}">${t}${k===id?(d>0?' ↑':' ↓'):''}</button></th>`;
+ const f=document.activeElement?.dataset?.by;
+ $('list').innerHTML=rows.length?`<table><thead><tr>${th('label','Label')}${th('year','Year')}${th('mah','Latest mAh',' class="n"')}</tr></thead><tbody>${rows.map(c=>{const l=last(c);return`<tr data-id="${esc(c.id)}"><td><button>${esc(c.label)}<small>${c.size}${c.retired?', retired':''}</small></button></td><td>${c.year||'–'}</td><td class="n">${l?`${nf(l.mah)}<i style="background:${tint(l.mah,c.rated)}"></i>`:'<small>Not tested</small>'}</td></tr>`}).join('')}</tbody></table>`:`<p>${q.length?'No batteries match that.':'No cells at this size.'}</p>`;
+ if(f)$('list').querySelector(`[data-by="${f}"]`)?.focus()}
+$('list').onclick=e=>{const b=e.target.closest('[data-by]');if(b){const n=b.dataset.by;by=n+(by===n+'+'?'-':by===n+'-'?'+':n==='mah'?'-':'+');ls.set('bl-list',by);drawList();return}
+ const t=e.target.closest('tr[data-id]');if(t)openCell(t.dataset.id)};
+$('find').oninput=drawList;$('find').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('view').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;ls.set('bl-home',v);render()}};
+
+/* rack */
+function render(){
+ const act=cells.filter(c=>!c.retired),ret=cells.length-act.length;
+ const has=cells.length>0;
+ $('tools').hidden=!has;$('empty').hidden=has||!live;$('bar').hidden=!live&&!has;$('openLog').hidden=!act.length;
+ for(const b of $('filter').children)b.setAttribute('aria-pressed',b.dataset.v===filter);
+ const low=act.filter(c=>pct(c)!=null&&pct(c)<80).length,un=act.filter(c=>!last(c)).length;
+ if(has)$('sum').textContent=act.length+(act.length===1?' cell':' cells')+' in use'+(un?', '+un+' not tested yet':'')+(low?', '+low+' below 80% of rated':act.length>un?', none of those tested below 80%':'')+'.';
+ else if(live)$('sum').textContent='No cells yet.';
+ const s={match:byLabel,label:byLabel,weak:(a,b)=>(pct(a)??1e9)-(pct(b)??1e9)||byLabel(a,b),age:(a,b)=>(a.year||9999)-(b.year||9999)||byLabel(a,b),old:(a,b)=>(last(a)?.d||'').localeCompare(last(b)?.d||'')||byLabel(a,b)}[sort];
+ const one=c=>{const p=pct(c),l=last(c);
+  return `<button class="cell ${c.size}" data-id="${esc(c.id)}"><span class="can">${p==null?'':`<i style="height:${Math.max(4,Math.min(100,p)*.955)}%;background:${tint(l.mah,c.rated)}"></i>`}</span><b>${esc(c.label)}</b>${l?`<span>${nf(l.mah)}</span><em>${p==null?'mAh':p+'%'}</em>`:'<em>Not tested</em>'}</button>`};
+ const rack=(t,list,sub,sets)=>list.length?`<section class="rack"><h2>${t}<small>${sub}</small></h2>${key(list)}${sets?sets(list,one):`<div class="cells">${list.sort(s).map(one).join('')}</div>`}</section>`:'';
+ const f=cells.filter(c=>filter==='all'||c.size===filter);
+ const h=['AA','AAA'].map(z=>rack(z,f.filter(c=>c.size===z&&!c.retired),'latest mAh, and % of rated',sort==='match'&&matched)).join('')+(showRet?rack('Retired',f.filter(c=>c.retired),'kept for the record'):'');
+ $('racks').innerHTML=h||(has?'<p style="padding-top:28px">No cells in use at this size.</p>':'');
+ const li=view==='list'&&has;for(const b of $('view').children)b.setAttribute('aria-pressed',b.dataset.v===view);
+ $('list').hidden=$('find').hidden=!li;$('racks').hidden=$('sort').hidden=li;if(li)drawList();
+ $('showRet').hidden=!ret||li;$('showRet').textContent=(showRet?'Hide':'Show')+' retired cells ('+ret+')';
+}
+$('racks').onclick=e=>{const b=e.target.closest('.cell');if(b)openCell(b.dataset.id)};
+$('filter').onclick=e=>{const v=e.target.dataset.v;if(v){filter=v;ls.set('bl-filter',v);render()}};
+$('sort').onchange=e=>{sort=e.target.value;ls.set('bl-view',sort);render()};
+$('showRet').onclick=()=>{showRet=!showRet;render()};
+for(const d of document.querySelectorAll('dialog')){d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'));if(d.id==='cellDlg')cur=null})}
+
+/* add */
+$('aModel').innerHTML=MODELS.map(m=>`<option>${m[0]}</option>`).join('');
+function nextNum(){const pre=$('aPre').value.trim();let n=0;for(const c of cells)if(c.label.startsWith(pre)){const r=c.label.slice(pre.length);if(/^\d+$/.test(r))n=Math.max(n,+r)}$('aFrom').value=n+1}
+function preset(){const m=MODELS[$('aModel').selectedIndex];$('aRated').value=m[$('aSize').value==='AA'?1:2];}
+function names(){const n=Math.floor(+$('aCount').value),f=Math.floor(+$('aFrom').value),p=$('aPre').value.trim();return n>0&&n<=48&&f>=0?Array.from({length:n},(_,i)=>p+(f+i)):[]}
+function prev(){const n=names();$('aPrev').textContent=n.length?'Creates '+(n.length>3?n[0]+' to '+n[n.length-1]:n.join(', '))+'.':''}
+let how=ls.get('bl-add')==='many'?'many':'one';
+function setHow(){const m=how==='many';for(const e of document.querySelectorAll('#addF [data-many]'))e.hidden=!m;for(const e of document.querySelectorAll('#addF [data-one]'))e.hidden=m;
+ for(const b of $('aHow').children)b.setAttribute('aria-pressed',b.dataset.v===how);$('aGo').textContent=m?'Add cells':'Add cell';$('aErr').textContent='';$('aOk').hidden=true}
+$('aHow').onclick=e=>{const v=e.target.dataset.v;if(v){how=v;ls.set('bl-add',v);setHow()}};
+$('aId').oninput=()=>{$('aErr').textContent='';if($('aId').value)$('aOk').hidden=true};
+$('openAdd').onclick=()=>{setHow();$('aId').value='';$('aPre').value=$('aSize').value==='AA'?'AA-':'AAA-';preset();nextNum();prev();$('addDlg').showModal();if(how==='one')$('aId').focus()};
+$('aModel').onchange=preset;
+$('aSize').onchange=()=>{preset();if(/^A{2,3}-$/.test($('aPre').value.trim()))$('aPre').value=$('aSize').value+'-';nextNum();prev()};
+$('aPre').oninput=()=>{nextNum();prev()};$('aCount').oninput=$('aFrom').oninput=prev;
+$('addF').onsubmit=e=>{e.preventDefault();act($('aGo'),$('aErr'),async()=>{
+ const one=how==='one',id=$('aId').value.trim(),n=one?(id?[id]:[]):names(),rated=+$('aRated').value;
+ if(!n.length){if(one){$('aId').focus();return'Enter the ID on the cell.'}return'Enter between 1 and 48 cells, and a first number.'}
+ if(!(rated>0))return'Enter the rated capacity printed on the cell.';
+ const by=badYear($('aYear'));if(by)return by;const year=+$('aYear').value||null;
+ const dup=n.find(x=>cells.some(c=>c.label===x));if(dup)return dup+' already exists. '+(one?'Each cell needs its own ID.':'Change the label or first number.');
+ const size=$('aSize').value,mi=$('aModel').value;
+ for(const label of n)await ref(uid()).set({label,size,model:mi==='Other'?'':mi,rated,place:'',notes:'',since:'',year,retired:false,readings:[]});
+ if(one){$('aId').value='';$('aOk').textContent=id+' added ('+size+'). Enter the next ID, or close.';$('aOk').hidden=false;$('aId').focus();return}
+ $('addDlg').close();toast(n.length+(n.length===1?' cell added':' cells added'))})};
+
+/* log many */
+let lTouched=false;
+$('lDate').oninput=()=>lTouched=true;
+$('openLog').onclick=()=>{$('lErr').textContent='';$('lDate').value=today();$('lDate').max=today();lTouched=false;$('lSize').value=filter;$('lMode').value=saved('mode')??'refresh';$('lAA').value=saved('rate-AA')||'';$('lAAA').value=saved('rate-AAA')||'';
+ $('lRows').innerHTML=cells.filter(c=>!c.retired).sort(byLabel).map(c=>`<div class="lrow" data-id="${esc(c.id)}" data-z="${c.size}"><span><b>${esc(c.label)}</b><small>${last(c)?'Last '+nf(last(c).mah):'Not tested'}</small></span><input id="m-${esc(c.id)}" type="number" inputmode="numeric" aria-label="${esc(c.label)} capacity, mAh"><input id="o-${esc(c.id)}" type="number" inputmode="decimal" step="any" aria-label="${esc(c.label)} resistance, milliohms"></div>`).join('');
+ lFilter();$('logDlg').showModal()};
+function lFilter(){const v=$('lSize').value;for(const r of $('lRows').children)r.hidden=v!=='all'&&r.dataset.z!==v;const b=$('lMode').value==='breakin';$('lAAb').hidden=b||v==='AAA';$('lAAAb').hidden=b||v==='AA'}
+$('lSize').onchange=$('lMode').onchange=lFilter;
+const check=(m,o,d)=>!(m>0&&m<=20000)?'Enter a capacity in mAh, such as 1870.':!(o===''||+o>0&&+o<=10000)?'Resistance should be a number in mΩ, or left blank.':!isDate(d)?'Enter a valid date.':d>today()?'The date is in the future.':'';
+$('lgF').onsubmit=e=>{e.preventDefault();act($('lGo'),$('lErr'),async()=>{
+ const d=lTouched?$('lDate').value:today(),jobs=[];
+ for(const r of $('lRows').children){const[m,o]=r.querySelectorAll('input');if(!m.value&&!o.value&&!m.validity.badInput&&!o.validity.badInput)continue;
+  const bad=o.validity.badInput?'Resistance should be a number in mΩ, or left blank.':check(+m.value,o.value,d);if(bad){r.hidden=false;m.focus();return r.querySelector('b').textContent+': '+bad}jobs.push([r,m,o])}
+ if(!jobs.length)return'Enter a capacity for at least one cell.';
+ const mode=$('lMode').value,bi=mode==='breakin',br=bi?'':badRate($('lAA'))||badRate($('lAAA'));if(br)return br;
+ ls.set('bl-mode',mode);if(!bi)for(const z of['AA','AAA'])ls.set('bl-rate-'+z,$('l'+z).value);
+ for(const[r,m,o]of jobs){const c=cells.find(x=>x.id===r.dataset.id);if(!c)continue;
+  await ref(c.id).update({readings:order([...c.readings,{id:uid(),d,t:Date.now(),mah:+m.value,mo:o.value?+o.value:null,note:'',mode,rate:bi?null:+$('l'+c.size).value||null}])});m.value=o.value=''}
+ $('logDlg').close();toast(jobs.length+(jobs.length===1?' test saved':' tests saved'))})};
+
+/* one cell */
+let tTouched=false;$('tDate').oninput=()=>tTouched=true;
+function tShow(){$('tRateB').hidden=$('tMode').value==='breakin'}
+$('tMode').onchange=tShow;
+function resetT(){editing=null;tTouched=false;$('tF').reset();$('tMode').value=saved('mode')??'refresh';$('tRate').value=get()?saved('rate-'+get().size)||'':'';tShow();$('tDate').value=today();$('tDate').max=today();$('tH').textContent='Add a test';$('tGo').textContent='Save test';$('tCancel').hidden=true;$('tErr').textContent=''}
+$('tCancel').onclick=resetT;
+const get=()=>cells.find(c=>c.id===cur);
+function openCell(id){cur=id;const c=get();if(!c)return;resetT();$('dErr').textContent='';$('dBox').open=false;
+ $('dLabel').value=c.label;$('dRated').value=c.rated||'';$('dModel').value=c.model;$('dYear').value=c.year||'';$('dPlace').value=c.place;$('dNotes').value=c.notes;
+ $('cellDlg').showModal();$('cellDlg').scrollTop=0;drawCell()}
+function drawCell(){const c=get();if(!c){if($('cellDlg').open)$('cellDlg').close();return}
+ const l=last(c),f=c.readings[0],p=pct(c);$('cH').textContent=c.label;
+ const ch=l&&f!==l?l.mah-f.mah:null;
+ $('big').innerHTML=l?`<div><b>${nf(l.mah)}</b><span>mAh, ${fmt(l.d)}</span></div>${p==null?'':`<div><b>${p}%</b><span>of ${nf(c.rated)} rated</span></div>`}${ch==null?'':`<div><b>${ch>0?'+':ch<0?'−':''}${nf(Math.abs(ch))}</b><span>mAh since first test</span></div>`}`:`<div><b>Not tested</b><span>${c.size}, rated ${nf(c.rated)} mAh</span></div>`;
+ $('state').textContent=[c.retired?'Retired.':p==null?'':p<60?'Weak: below 60% of rated.':p<80?'Ageing: below 80% of rated.':'Healthy: at least 80% of rated.',c.model&&c.model+' '+c.size+'.',c.year&&'Acquired '+c.year+'.',c.place&&'Used in: '+c.place+'.'].filter(Boolean).join(' ');
+ $('dRet').textContent=c.retired?'Put back in use':'Retire cell';
+ const pv=c.readings[c.readings.length-2];if(pv&&(l.mode&&pv.mode&&l.mode!==pv.mode||l.rate&&pv.rate&&l.rate!==pv.rate))$('state').textContent+=' The last two tests used different charger settings, so part of the change may come from that.';
+ const r=c.readings.filter(x=>x.mo);$('cBox').hidden=!l;$('rBox').hidden=!r.length;
+ if(l)chart($('cSvg'),c.readings.map(x=>[ts(x.d),x.mah]),c.rated,'mAh');if(r.length)chart($('rSvg'),r.map(x=>[ts(x.d),x.mo]),0,'mΩ');
+ $('hist').innerHTML=l?[...c.readings].reverse().map(x=>`<div class="h" data-r="${esc(x.id)}"><span><b>${nf(x.mah)} mAh</b>${x.mo?', '+nf(x.mo)+' mΩ':''}<small>${fmt(x.d)}${setup(x)?'. '+esc(setup(x)):''}${x.note?'. '+esc(x.note):''}</small></span><button data-a="edit" aria-label="Edit test from ${fmt(x.d)}">Edit</button><button class="del" data-a="del" aria-label="Delete test from ${fmt(x.d)}">Delete</button></div>`).join(''):'<p class="hint">No tests yet.</p>'}
+function chart(svg,pts,rated,unit){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const v=pts.map(p=>p[1]),hi=Math.max(...v,rated)*1.06,lo=rated?Math.min(Math.min(...v)*.92,rated*.55):0;
+ const x0=pts[0][0],x1=pts[pts.length-1][0],L=8,R=W-8,T=24,B=H-26;
+ const X=t=>x1===x0?(L+R)/2:L+26+(t-x0)/(x1-x0)*(R-L-52),Y=n=>B-(n-lo)/(hi-lo)*(B-T);
+ let h=`<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="var(--line)"/>`;
+ if(rated){const y=Y(rated),z=Y(rated*.8);h+=`<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--mute)" stroke-dasharray="5 4"/><text x="${R}" y="${T-12}" text-anchor="end">Dashed: rated ${nf(rated)}, then 80%</text><line x1="${L}" x2="${R}" y1="${z}" y2="${z}" stroke="var(--line)" stroke-dasharray="5 4"/>`}
+ h+=`<polyline fill="none" stroke="${rated?'var(--mute)':'var(--ok)'}" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>`+pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="${tint(p[1],rated)}" stroke="var(--card)" stroke-width="2"/>`).join('');
+ const lab=p=>`<text class="v" text-anchor="middle" x="${X(p[0])}" y="${Math.min(B-6,Y(p[1])+22)}">${nf(p[1])}</text>`;
+ h+=lab(pts[pts.length-1]);const day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
+ if(x1!==x0)h+=lab(pts[0])+`<text x="${L}" y="${H-6}">${day(x0)}</text><text x="${R}" y="${H-6}" text-anchor="end">${day(x1)}</text>`;else h+=`<text x="${W/2}" y="${H-6}" text-anchor="middle">${day(x0)}</text>`;
+ svg.innerHTML=h}
+const ro=new ResizeObserver(()=>{if(cur)drawCell()});ro.observe($('cellDlg'));
+
+$('tF').onsubmit=e=>{e.preventDefault();act($('tGo'),$('tErr'),async()=>{const c=get();if(!c)return;
+ const o=$('tMo').value,d=tTouched||editing?$('tDate').value:today(),bad=$('tMo').validity.badInput?'Resistance should be a number in mΩ, or left blank.':check(+$('tMah').value,o,d);if(bad)return bad;const mode=$('tMode').value,bi=mode==='breakin',br=bi?'':badRate($('tRate'));if(br)return br;
+ const old=c.readings.find(r=>r.id===editing),r={id:old?old.id:uid(),d,t:old?old.t:Date.now(),mah:+$('tMah').value,mo:o?+o:null,note:$('tNote').value.trim(),mode,rate:bi?null:+$('tRate').value||null};
+ if(!old){ls.set('bl-mode',mode);if(!bi)ls.set('bl-rate-'+c.size,$('tRate').value)}
+ await ref(c.id).update({readings:order([...c.readings.filter(x=>x.id!==r.id),r])});resetT();toast(old?'Test updated':'Test saved')})};
+$('hist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const c=get(),r=c.readings.find(x=>x.id===b.closest('.h').dataset.r);if(!r)return;
+ if(b.dataset.a==='edit'){resetT();editing=r.id;$('tMah').value=r.mah;$('tMo').value=r.mo??'';$('tDate').value=r.d;$('tNote').value=r.note;$('tMode').value=r.mode;$('tRate').value=r.rate??'';tShow();$('tH').textContent='Edit test';$('tGo').textContent='Update test';$('tCancel').hidden=false;$('tH').scrollIntoView({block:'center'});$('tMah').focus({preventScroll:true})}
+ else act(b,$('tErr'),async()=>{const id=c.id;await ref(id).update({readings:c.readings.filter(x=>x.id!==r.id)});if(editing===r.id)resetT();
+  toast('Test deleted',()=>{const n=cells.find(x=>x.id===id);return ref(id).update({readings:order([...n.readings,r])})})})};
+$('dF').onsubmit=e=>{e.preventDefault();act($('dGo'),$('dErr'),async()=>{const label=$('dLabel').value.trim(),rated=+$('dRated').value;
+ if(!label)return'Give the cell a label.';if(!(rated>0))return'Enter the rated capacity in mAh.';const by=badYear($('dYear'));if(by)return by;if(cells.some(c=>c.id!==cur&&c.label===label))return label+' is already used by another cell.';
+ await ref(cur).update({label,rated,model:$('dModel').value.trim(),year:+$('dYear').value||null,place:$('dPlace').value.trim(),notes:$('dNotes').value.trim()});toast('Details saved')})};
+$('dRet').onclick=()=>act($('dRet'),$('dErr'),async()=>{const c=get();await ref(c.id).update({retired:!c.retired});toast(c.retired?'Back in use':'Cell retired')});
+$('dDel').onclick=()=>act($('dDel'),$('dErr'),async()=>{const c=get();await ref(c.id).delete();$('cellDlg').close();toast(c.label+' deleted',()=>ref(c.id).set(body(c)))});
+
+/* backup */
+const dump=()=>JSON.stringify({app:'battery-log',version:1,exported:new Date().toISOString(),cells:[...cells].sort(byLabel)},null,1);
+const csv=()=>{const q=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
+ return '﻿'+[['Label','Size','Type','Rated mAh','Year acquired','Date','Capacity mAh','% of rated','Resistance mOhm','Charger mode','Discharge A','Note','Used in','Retired'],...[...cells].sort(byLabel).flatMap(c=>(c.readings.length?c.readings:[{}]).map(r=>[c.label,c.size,c.model,c.rated,c.year,r.d,r.mah,r.mah&&c.rated?Math.round(r.mah/c.rated*100):'',r.mo,MODE[r.mode],r.rate,r.note,c.place,c.retired?'yes':'no']))].map(r=>r.map(q).join(',')).join('\r\n')};
+function lastBk(){const l=ls.get('bl-backup');$('bLast').textContent=l&&isDate(l)?'Last backup from this device: '+fmt(l)+'.':'No backup saved from this device yet.'}
+const fileOf=(ext,data,type)=>new File([data],'battery-log-'+today()+'.'+ext,{type});
+const probe=()=>{try{return!!navigator.canShare?.({files:[fileOf('txt','x','text/plain')]})}catch{return false}};
+async function keep(ask){try{const s=navigator.storage;if(!s?.persisted)return null;return await s.persisted()||(ask?await s.persist():false)}catch{return null}}
+$('openBackup').onclick=async()=>{$('bMsg').textContent='';lastBk();const sh=probe();$('bShare').hidden=!sh;$('bJson').className=sh?'sec':'go';bkBtns();$('bKeep').textContent='';$('bkDlg').showModal();
+ const k=await keep(true);$('bKeep').textContent=k===true?'The browser has agreed not to clear this data automatically.':k===false?'The browser may clear this data if the device runs very low on space. Installing the app helps prevent that.':''};
+const bkBtns=()=>{for(const i of['bShare','bJson','bCsv','bCopy'])$(i).disabled=!cells.length};
+const done=()=>{ls.set('bl-backup',today());lastBk();remind()};
+function save(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+/* Chrome on Android only shares some file types. Plain text is one and JSON isn't, so the shared backup is the same JSON named .txt. */
+$('bShare').onclick=async()=>{const m=$('bMsg'),data=dump();m.textContent='';
+ try{await navigator.share({files:[fileOf('txt',data,'text/plain')]});done();m.textContent='Backup shared. Check it arrived.'}
+ catch(e){if(e?.name==='AbortError'){m.textContent='Sharing cancelled.';return}save(fileOf('json',data,'application/json'));done();m.textContent="Sharing didn't work, so the file was sent to Downloads instead."}};
+$('bJson').onclick=()=>{save(fileOf('json',dump(),'application/json'));done();$('bMsg').textContent='Saving to Downloads.'};
+$('bCsv').onclick=()=>{save(fileOf('csv',csv(),'text/csv'));$('bMsg').textContent='Saving to Downloads.'};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(dump());$('bMsg').textContent='Copied. Paste it into a text file ending in .json.'}catch{$('bMsg').textContent="Copying isn't allowed here."}};
+$('bFile').onchange=async e=>{const f=e.target.files[0],m=$('bMsg');if(!f)return;e.target.disabled=true;
+ try{if(!live){m.textContent='Your saved data is still loading. Try again in a moment.';return}
+  let j;try{j=JSON.parse(await f.text())}catch{}
+  if(!j||j.app!=='battery-log'||!Array.isArray(j.cells)){m.textContent="That isn't a Battery log backup file.";return}
+  m.textContent='Restoring…';let nc=0,nt=0;
+  for(const d of j.cells){if(!d||!/^[\w-]{1,60}$/.test(d.id))continue;const n=clean(d.id,d),h=cells.find(c=>c.id===n.id);
+   if(!h){await ref(n.id).set(body(n));nc++;nt+=n.readings.length}
+   else{const add=n.readings.filter(r=>!h.readings.some(x=>x.id===r.id));if(add.length){await ref(n.id).update({readings:order([...h.readings,...add])});nt+=add.length}}}
+  m.textContent=nc||nt?`Restored ${nc} cell${nc===1?'':'s'} and ${nt} test${nt===1?'':'s'}.`:'Everything in that file is already here.'}
+ catch(x){m.textContent=errText(x)+' Anything restored so far is kept.'}
+ finally{bkBtns();e.target.disabled=false;e.target.value=''}};
+
+/* start */
+let ask=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});
+addEventListener('appinstalled',()=>{$('install').hidden=true;keep(true)});
+$('install').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('install').hidden=true;await a.prompt()};
+(async()=>{
+ const fail=()=>{live=false;$('sum').textContent='';note("Your saved cells couldn't be opened. Close other windows of this app and reload. Private browsing can also block storage.")};
+ try{db=await openStore()}catch{return fail()}
+ db.collection('cells').onSnapshot(s=>{cells=s.docs.map(d=>clean(d.id,d.data()||{}));const first=!live;live=true;render();if(first){remind();if(cells.length)keep(true)}if(cur)drawCell()},fail);
+})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script>
+</body></html>
