@@ -40,7 +40,7 @@ h1{font-size:34px}
 .tools select{background:var(--deep);border:0;border-radius:12px;min-height:46px;padding:0 12px;color:#fff;flex:1 1 100%;max-width:420px}
 #find{background:#fff;color:#0c1b36;border:0;min-height:46px;flex:1 1 100%;max-width:420px;color-scheme:light}#find::placeholder{color:#51607a}
 </style>
-<header><div class="wrap"><h1>Battery log<small id="version">v1.4.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
+<header><div class="wrap"><h1>Battery log<small id="version">v1.5.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
 <div class="wrap">
 <p id="sum">Loading your cells…</p>
 <p id="auto" hidden></p>
@@ -276,16 +276,18 @@ function toast(msg,undo){const t=$('toast');(document.querySelector('dialog[open
  t.firstElementChild.textContent=msg;const b=t.lastElementChild;b.hidden=!undo;b.disabled=false;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,undo?8000:3000);
  b.onclick=async()=>{b.disabled=true;try{await undo();t.hidden=true}catch(e){toast(errText(e))}}}
 
-/* matched pairs: the two closest tested cells of one type, then the next closest of those left, and so on. Shown closest first */
+/* matched pairs: the two closest tested cells of one type, then the next closest of those left, and so on.
+   Shown by average capacity, highest first, so neighbouring pairs also suit a set of 4. An odd cell sits among them by its own capacity */
 const mah=c=>last(c).mah,apart=g=>mah(g[0])-mah(g[1]),kind=c=>c.model.trim().toLowerCase()||'rated '+c.rated;
 function pairUp(l){const out=[],left=[...l].sort((a,b)=>mah(b)-mah(a)||byLabel(a,b));
  while(left.length>1){let k=0;for(let i=1;i<left.length-1;i++)if(apart(left.slice(i,i+2))<apart(left.slice(k,k+2)))k=i;out.push(left.splice(k,2))}
  return[out,left]}
 function matched(list,one){const t=list.filter(last),un=list.filter(c=>!last(c)).sort(byLabel),ps=[],odd=[];
  for(const k of new Set(t.map(kind))){const[p,o]=pairUp(t.filter(c=>kind(c)===k));ps.push(...p);odd.push(...o)}
- ps.sort((a,b)=>apart(a)-apart(b)||mah(b[0])-mah(a[0]));
+ const avg=g=>g.reduce((n,c)=>n+mah(c),0)/g.length;
+ const all=[...ps,...odd.map(c=>[c])].sort((a,b)=>avg(b)-avg(a)||byLabel(a[0],b[0]));
  const box=(g,txt)=>`<div class="pr" style="--n:${g.length}"><div>${g.map(one).join('')}</div><p>${txt}</p></div>`;
- return(t.length?`<div class="prs">${ps.map(g=>box(g,apart(g)?nf(apart(g))+' mAh apart':'Same mAh')).join('')}${odd.map(c=>box([c],'No pair yet')).join('')}</div>`:'')
+ return(t.length?`<div class="prs">${all.map(g=>box(g,g.length<2?'No pair yet':apart(g)?nf(apart(g))+' mAh apart':'Same mAh')).join('')}</div>`:'')
   +(un.length?`<h3 class="rt">Not tested yet</h3><div class="cells">${un.map(one).join('')}</div>`:'')}
 
 /* list */
