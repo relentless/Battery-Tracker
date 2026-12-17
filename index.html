@@ -40,7 +40,7 @@ h1{font-size:34px}
 .tools select{background:var(--deep);border:0;border-radius:12px;min-height:46px;padding:0 12px;color:#fff;flex:1 1 100%;max-width:420px}
 #find{background:#fff;color:#0c1b36;border:0;min-height:46px;flex:1 1 100%;max-width:420px;color-scheme:light}#find::placeholder{color:#51607a}
 </style>
-<header><div class="wrap"><h1>Battery log<small id="version">v1.6.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
+<header><div class="wrap"><h1>Battery log<small id="version">v1.7.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
 <div class="wrap">
 <p id="sum">Loading your cells…</p>
 <p id="auto" hidden></p>
@@ -79,6 +79,7 @@ h1{font-size:34px}
 #list>p{padding-top:20px}
 #empty{padding-top:34px;text-align:center}#empty .row{display:flex;justify-content:center;align-items:flex-end;gap:18px;padding-bottom:24px}
 #empty h2{font-size:28px}#empty p{max-width:34em;margin:10px auto 0;color:var(--soft)}
+#foot{text-align:center;padding-top:22px}#foot button{color:var(--soft);font-size:15px}
 #showRet{color:var(--soft);margin-top:22px;text-decoration:underline;padding-inline:0}
 .bar{position:fixed;inset:auto 0 0;background:var(--deep);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
 .bar div{max-width:520px;margin:auto;display:flex;gap:10px}.bar button{flex:1;min-height:50px}
@@ -91,6 +92,7 @@ h1{font-size:34px}
  <h2>Add your first cells</h2><p>Enter the ID on each cell, then log the capacity your charger reports whenever you run a test.</p>
 </section>
 <button id="showRet" hidden></button>
+<p id="foot"><button id="openAbout">About</button></p>
 </main>
 <nav class="bar" id="bar" hidden><div><button class="alt" id="openAdd">Add cells</button><button class="main" id="openLog">Log tests</button></div></nav>
 
@@ -188,6 +190,28 @@ details{border-top:1px solid var(--line);margin-top:22px}summary{min-height:48px
   <button class="go wide" id="dGo">Save details</button>
   <div class="wide btns"><button class="sec" type="button" id="dRet"></button><button class="del" type="button" id="dDel">Delete cell</button></div>
  </form></details>
+</div></dialog>
+
+<style>.prose p,.prose li{max-width:60ch}.prose p+p,.prose ul{margin-top:10px}.prose ul{padding-inline-start:20px;margin-bottom:0}.prose li+li{margin-top:6px}.prose h3:first-child{margin-top:0}.prose a{color:var(--act);overflow-wrap:anywhere}
+#aboutInfo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0 0 10px;padding:14px;border:1.5px solid var(--line);border-radius:12px}#aboutInfo dt{color:var(--mute);font-size:14px;padding-top:2px}#aboutInfo dd{margin:0;font-weight:700;overflow-wrap:anywhere}</style>
+<dialog id="aboutDlg" aria-labelledby="aboutH"><div class="top"><h2 id="aboutH">About Battery log</h2><button data-close>Close</button></div><div class="in prose">
+ <p>Battery log tracks how rechargeable AA and AAA cells hold up over time, using the capacity your charger measures. It helps you see which cells are fading, and which ones match well enough to use together.</p>
+ <h3>How to use it</h3>
+ <ul>
+  <li><strong>Add cells</strong> with the ID written on each one, its make and its rated capacity.</li>
+  <li><strong>Log tests</strong> after running a test on the charger: capacity in mAh, and resistance in mΩ if you have it. Use the same mode and rate each time so results compare.</li>
+  <li><strong>Tap a cell</strong> to see its history, add a test or edit it. Retire a cell to hide it and keep its history.</li>
+ </ul>
+ <h3>Where your data is kept</h3>
+ <p>Everything you enter stays on this device, inside this app. There's no account, nothing is uploaded, and nobody else can see it. If someone else installs the app, they start with their own empty copy.</p>
+ <p><strong>Clearing Chrome's data or losing the device deletes it, and uninstalling can too</strong>, so keep a backup.</p>
+ <h3>How backups work</h3>
+ <p id="aboutBackup"></p>
+ <p>The app doesn't send that file anywhere. To keep a copy off the device, point a sync app at the folder.</p>
+ <p>To move to a new device, install the app there, open <strong>Back up</strong> and choose the backup file under <strong>Restore</strong>. Restoring only adds what's missing.</p>
+ <h3>About this app</h3>
+ <dl id="aboutInfo"><dt>Version</dt><dd id="aboutV"></dd><dt>Made</dt><dd>December 2026</dd><dt>Made by</dt><dd>relentless, with Claude</dd><dt>Code</dt><dd><a href="https://github.com/relentless/Battery-Tracker" target="_blank" rel="noopener">github.com/<wbr>relentless/<wbr>Battery-Tracker</a></dd><dt>Address</dt><dd><a id="aboutA" target="_blank" rel="noopener"></a></dd></dl>
+ <p>It works without a connection. Updates arrive when you close it and open it again online.</p>
 </div></dialog>
 
 <dialog id="bkDlg" aria-labelledby="bH"><div class="top"><h2 id="bH">Back up</h2><button data-close>Close</button></div><div class="in">
@@ -445,6 +469,10 @@ const openBk=async()=>{$('aAsk').hidden=true;pend=null;aStep='';$('aErr2').textC
  const k=await keep(true);$('bKeep').textContent=k===true?'The browser has agreed not to clear this data automatically.':k===false?'The browser may clear this data if the device runs very low on space. Installing the app helps prevent that.':''};
 const bkBtns=()=>{for(const i of['bShare','bJson','bCsv','bCopy'])$(i).disabled=!cells.length};
 $('openBackup').onclick=openBk;
+$('openAbout').onclick=()=>{
+ $('aboutBackup').textContent=auto?`Automatic backup is on. After every change, the app saves a full copy as battery-log.json in your "${auto.handle.name}" folder.${auto.at?' It last did that '+when(auto.at)+'.':''}`:!canAuto?"This browser can't back up automatically. Open Back up now and then to save a copy yourself.":!aKnown?'The app is still checking your backup folder.':'Automatic backup is off. Open Back up and choose a folder, and the app will save a full copy there after every change.';
+ $('aboutV').textContent=$('version').textContent.slice(1);$('aboutA').href=location.origin+location.pathname;$('aboutA').innerHTML=esc(location.host+location.pathname).replaceAll('/','/<wbr>');
+ $('aboutDlg').showModal();$('aboutDlg').scrollTop=0};
 const done=()=>{ls.set('bl-backup',today());lastBk();remind()};
 function save(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 /* Chrome on Android only shares some file types. Plain text is one and JSON isn't, so the shared backup is the same JSON named .txt. */
