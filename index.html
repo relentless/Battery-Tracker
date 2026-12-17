@@ -24,6 +24,7 @@ button{min-height:44px;border:0;border-radius:12px;padding:8px 16px;font-weight:
 </style></head><body>
 
 <style>
+#version{display:block;font-size:13px;font-weight:600;line-height:1.2;color:var(--soft,#fffc);margin-top:2px}
 header .wrap{padding-top:22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:34px}
 .hb{display:flex;gap:8px;flex:none}
@@ -39,7 +40,7 @@ h1{font-size:34px}
 .tools select{background:var(--deep);border:0;border-radius:12px;min-height:46px;padding:0 12px;color:#fff;flex:1 1 100%;max-width:420px}
 #find{background:#fff;color:#0c1b36;border:0;min-height:46px;flex:1 1 100%;max-width:420px;color-scheme:light}#find::placeholder{color:#51607a}
 </style>
-<header><div class="wrap"><h1>Battery log</h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
+<header><div class="wrap"><h1>Battery log<small id="version">v1.3.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
 <div class="wrap">
 <p id="sum">Loading your cells…</p>
 <p id="auto" hidden></p>

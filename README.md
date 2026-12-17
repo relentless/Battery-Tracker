@@ -44,6 +44,8 @@ In Chrome 132 or later, **Back up > Choose a folder** picks a folder on the devi
 
 GitHub Pages: **Settings > Pages > Deploy from a branch**, then `main` and `/ (root)`. Any static HTTPS host works, as all paths are relative. Moving to a different address starts with an empty store, so back up first and restore afterwards.
 
+The version under the app's name is in the `<h1>` of `index.html`. It follows [Semver](https://semver.org): major if older versions couldn't read the new data, minor for something new or different, patch for a fix. Raise it with every push.
+
 After a push, the new version appears the next time the app is opened with a connection.
 
 To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.
