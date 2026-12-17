@@ -31,8 +31,8 @@ h1{font-size:34px}
 .ghost{background:var(--deep);color:#fff}
 #sum{color:var(--soft);padding-top:6px}
 #auto{color:var(--soft);font-size:14px;padding-top:2px}
-#note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;background:#ffd54a;color:#2b2000;border-radius:12px;padding:10px 14px;margin-top:12px}
-#note button{background:#2b2000;color:#fff}
+#note,#oldR{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;background:#ffd54a;color:#2b2000;border-radius:12px;padding:10px 14px;margin-top:12px}
+#note button,#oldR button{background:#2b2000;color:#fff}
 .tools{display:flex;flex-wrap:wrap;gap:10px;padding-top:16px}
 .seg{display:flex;background:var(--deep);border-radius:12px;padding:3px}
 .seg button{min-height:40px;padding:4px 14px;color:var(--soft);border-radius:9px}
@@ -40,15 +40,16 @@ h1{font-size:34px}
 .tools select{background:var(--deep);border:0;border-radius:12px;min-height:46px;padding:0 12px;color:#fff;flex:1 1 100%;max-width:420px}
 #find{background:#fff;color:#0c1b36;border:0;min-height:46px;flex:1 1 100%;max-width:420px;color-scheme:light}#find::placeholder{color:#51607a}
 </style>
-<header><div class="wrap"><h1>Battery log<small id="version">v1.3.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
+<header><div class="wrap"><h1>Battery log<small id="version">v1.4.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
 <div class="wrap">
 <p id="sum">Loading your cells…</p>
 <p id="auto" hidden></p>
 <div id="note" hidden role="status"><span></span><button hidden></button></div>
+<div id="oldR" hidden><span></span><button id="oldGo">Update them</button><button id="oldNo">Leave them</button></div>
 <div class="tools" id="tools" hidden>
  <div class="seg" id="view" role="group" aria-label="View"><button data-v="rack">Rack</button><button data-v="list">List</button></div>
  <div class="seg" id="filter" role="group" aria-label="Size"><button data-v="all">All</button><button data-v="AA">AA</button><button data-v="AAA">AAA</button></div>
- <select id="sort" aria-label="Sort cells"><option value="match">Matched sets</option><option value="label">Sort by label</option><option value="weak">Weakest first</option><option value="old">Longest untested first</option><option value="age">Oldest first</option></select>
+ <select id="sort" aria-label="Sort cells"><option value="match">Matched pairs</option><option value="label">Sort by label</option><option value="weak">Weakest first</option><option value="old">Longest untested first</option><option value="age">Oldest first</option></select>
  <input id="find" type="search" placeholder="Find a label or year" aria-label="Find a battery" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" hidden>
 </div>
 </div>
@@ -57,10 +58,9 @@ h1{font-size:34px}
 .rack{padding-top:24px}.rack h2{font-size:22px}.rack h2 small{font-size:14px;font-weight:500;color:var(--soft);margin-inline-start:8px}
 .key{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);padding-top:10px;max-width:420px}.key i{flex:1;display:flex;height:12px;border-radius:6px;overflow:hidden;border:2px solid #fff}.key u{flex:1}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:18px 6px;padding-top:14px}
-.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,328px),1fr));gap:22px 20px;padding-top:18px}
-.set h3,.rt{font-size:17px;margin:0 0 8px}.rt{margin-top:26px}.set small{font-size:14px;font-weight:500;color:var(--soft);margin-inline-start:8px}
-.prs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.pr{grid-column:span var(--n);background:var(--deep);border-radius:14px;padding:4px 2px 8px;text-align:center}
+.rt{font-size:17px;margin:26px 0 8px}
+.prs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,156px),1fr));gap:12px 8px;padding-top:18px}
+.pr{background:var(--deep);border-radius:14px;padding:4px 2px 8px;text-align:center}
 .pr>div{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}.pr p{font-size:13px;color:var(--soft);border-top:1px solid #ffffff38;margin:4px 10px 0;padding-top:5px}
 .pr .can{box-shadow:none}.pr .cell:hover{background:#ffffff1a}
 .cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 2px;color:#fff;line-height:1.25;text-align:center}
@@ -231,7 +231,7 @@ const MODE={refresh:'Refresh & Analyze',discharge:'Discharge',breakin:'Break-in'
 const setup=r=>[MODE[r.mode],r.rate&&r.rate+' A'].filter(Boolean).join(', ');
 const badRate=e=>e.validity.badInput||e.value!==''&&!(+e.value>0&&+e.value<=5)?'Enter the discharge rate in amps, such as 0.4, or leave it blank.':'';
 const saved=k=>ls.get('bl-'+k);
-const MODELS=[['eneloop',1900,750],['eneloop pro',2500,930],['eneloop lite',950,550],['Other','','']];
+const MODELS=[['eneloop',2000,800],['eneloop pro',2500,930],['eneloop lite',950,550],['Other','','']];
 
 let db=null,live=false,cells=[],cur=null,editing=null,showRet=false;
 let filter=ls.get('bl-filter')||'all',sort=ls.get('bl-view')||'match';
@@ -245,12 +245,12 @@ const badYear=e=>e.validity.badInput||e.value!==''&&!okYear(+e.value)?'Enter a f
 const order=r=>[...r].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0));
 const last=c=>c.readings[c.readings.length-1];
 const pct=c=>last(c)&&c.rated?Math.round(last(c).mah/c.rated*100):null;
-/* colour: green at rated or above, down to solid red at 10/19 of rated (1000 of 1900 mAh), in 9 steps (100 mAh each on a 1900 mAh AA) */
-const RED=10/19,STOPS=[[214,24,31],[236,92,18],[247,168,8],[176,204,32],[22,160,72]];
-const tint=(mah,rated)=>{if(!rated)return'var(--ok)';const t=Math.max(0,Math.min(1,Math.floor((mah/rated-RED)/(1-RED)*9+1e-6)/9))*4,i=Math.min(3,Math.floor(t)),f=t-i;
+/* colour: green at rated or above, down to solid red at half of rated (1000 of 2000 mAh), in 10 steps (100 mAh each on a 2000 mAh AA) */
+const RED=1/2,STOPS=[[214,24,31],[236,92,18],[247,168,8],[176,204,32],[22,160,72]];
+const tint=(mah,rated)=>{if(!rated)return'var(--ok)';const t=Math.max(0,Math.min(1,Math.floor((mah/rated-RED)/(1-RED)*10+1e-6)/10))*4,i=Math.min(3,Math.floor(t)),f=t-i;
  return'rgb('+STOPS[i].map((v,k)=>Math.round(v+(STOPS[i+1][k]-v)*f)).join(',')+')'};
-const key=l=>{const rs=new Set(l.filter(c=>c.rated).map(c=>c.rated));if(!rs.size)return'';const one=rs.size===1?[...rs][0]:0,R=one||19;
- return`<div class="key"><span>${one?nf(Math.round(one*RED/10)*10)+' or less':'53% or less'}</span><i>${Array.from({length:10},(_,k)=>`<u style="background:${tint(R*(RED+(1-RED)*k/9),R)}"></u>`).join('')}</i><span>${one?nf(one)+'+ mAh':'Rated or more'}</span></div>`};
+const key=l=>{const rs=new Set(l.filter(c=>c.rated).map(c=>c.rated));if(!rs.size)return'';const one=rs.size===1?[...rs][0]:0,R=one||20;
+ return`<div class="key"><span>${one?nf(Math.round(one*RED/10)*10)+' or less':'50% or less'}</span><i>${Array.from({length:11},(_,k)=>`<u style="background:${tint(R*(RED+(1-RED)*k/10),R)}"></u>`).join('')}</i><span>${one?nf(one)+'+ mAh':'Rated or more'}</span></div>`};
 const clean=(id,d)=>({id,label:String(d.label??'?'),size:d.size==='AAA'?'AAA':'AA',model:String(d.model??''),rated:+d.rated||0,place:String(d.place??''),notes:String(d.notes??''),since:isDate(d.since)?d.since:'',year:okYear(+d.year)?+d.year:isDate(d.since)&&d.year===undefined?+d.since.slice(0,4):null,retired:!!d.retired,
  readings:order((Array.isArray(d.readings)?d.readings:[]).filter(r=>r&&isDate(r.d)&&+r.mah>0).map(r=>({id:String(r.id||uid()),d:r.d,t:+r.t||0,mah:+r.mah,mo:+r.mo>0?+r.mo:null,note:String(r.note??''),mode:MODE[r.mode]?r.mode:'',rate:+r.rate>0?+r.rate:null})))});
 const body=c=>{const{id,...b}=c;return b};
@@ -266,7 +266,7 @@ async function act(btn,err,fn){
  btn.disabled=false}
 const ref=id=>{const d=db.doc('cells/'+id),w=f=>async x=>{await f(x);if(!ls.get('bl-first'))ls.set('bl-first',today());ls.set('bl-changed',today());ls.set('bl-rev',rev()+1);remind();autoSoon()};return{set:w(d.set),update:w(d.update),delete:w(d.delete)}};
 /* remind when there are changes and the last backup is 30 days old, or 7 days after the first entry if there has never been one */
-function remind(){const b=ls.get('bl-backup'),base=b||ls.get('bl-first'),ch=ls.get('bl-changed');if(!live)return;
+function remind(){const b=ls.get('bl-backup'),base=b||ls.get('bl-first'),ch=ls.get('bl-changed');if(!live||canAuto&&!aKnown)return;
  if(auto){const n=auto.handle.name,wait=rev()!==auto.rev;
   return aState==='paused'&&wait?note('Automatic backup is paused. Allow access to "'+n+'" to carry on.','Allow',()=>autoRun(true)):aState==='error'&&wait?note('Automatic backup failed. '+aWhy,'Fix',openBk):note('')}
  const days=base&&isDate(base)?Math.round((ts(today())-ts(base))/864e5):0;
@@ -276,19 +276,17 @@ function toast(msg,undo){const t=$('toast');(document.querySelector('dialog[open
  t.firstElementChild.textContent=msg;const b=t.lastElementChild;b.hidden=!undo;b.disabled=false;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,undo?8000:3000);
  b.onclick=async()=>{b.disabled=true;try{await undo();t.hidden=true}catch(e){toast(errText(e))}}}
 
-/* matched sets: tested cells of one rating, sorted by capacity, cut into fours with any 1 to 3 left over placed where the total mismatch is smallest */
-const mah=c=>last(c).mah,gap=g=>g.length?mah(g[0])-mah(g[g.length-1]):0;
-const pairs=g=>g.length<3?[g]:g.length===3?(mah(g[0])-mah(g[1])<=mah(g[1])-mah(g[2])?[g.slice(0,2),g.slice(2)]:[g.slice(0,1),g.slice(1)]):[g.slice(0,2),g.slice(2)];
-function cut(l){const q=Math.floor(l.length/4),m=l.length%4;let best,cost=Infinity;
- for(let k=0;k<=(m?q:0);k++){const gs=[];let i=0;for(let j=0;j<q+(m?1:0);j++){const n=m&&j===k?m:4;gs.push(l.slice(i,i+=n))}
-  const c=gs.reduce((t,g)=>t+gap(g)+pairs(g).reduce((u,x)=>u+gap(x),0),0);if(c<=cost){cost=c;best=gs}}
- return best||[]}
-function matched(list,one){const t=list.filter(last),un=list.filter(c=>!last(c)).sort(byLabel),rs=[...new Set(t.map(c=>c.rated))].sort((a,b)=>b-a);
- const apart=g=>gap(g)?nf(gap(g))+' apart':'Same mAh';
- const h=rs.map(r=>{const l=t.filter(c=>c.rated===r).sort((a,b)=>mah(b)-mah(a)||byLabel(a,b));
-  return(rs.length>1?`<h3 class="rt">Rated ${nf(r)} mAh</h3>`:'')+`<div class="sets">${cut(l).map(g=>{const f=gap(g)/mah(g[0]),n=g.length;
-   return`<section class="set"><h3>${['','Spare','Pair','Set of 3','Set of 4'][n]}${n>1?`<small>${f<=.05?'Close match':f<=.1?'Fair match':'Loose match'}${n>2?', '+(gap(g)?nf(gap(g))+' mAh apart':'same mAh'):''}</small>`:''}</h3><div class="prs">${pairs(g).map(x=>`<div class="pr" style="--n:${x.length}"><div>${x.map(one).join('')}</div>${x.length>1?`<p>${apart(x)}</p>`:''}</div>`).join('')}</div></section>`}).join('')}</div>`}).join('');
- return h+(un.length?`<h3 class="rt">Not tested yet</h3><div class="cells">${un.map(one).join('')}</div>`:'')}
+/* matched pairs: the two closest tested cells of one type, then the next closest of those left, and so on. Shown closest first */
+const mah=c=>last(c).mah,apart=g=>mah(g[0])-mah(g[1]),kind=c=>c.model.trim().toLowerCase()||'rated '+c.rated;
+function pairUp(l){const out=[],left=[...l].sort((a,b)=>mah(b)-mah(a)||byLabel(a,b));
+ while(left.length>1){let k=0;for(let i=1;i<left.length-1;i++)if(apart(left.slice(i,i+2))<apart(left.slice(k,k+2)))k=i;out.push(left.splice(k,2))}
+ return[out,left]}
+function matched(list,one){const t=list.filter(last),un=list.filter(c=>!last(c)).sort(byLabel),ps=[],odd=[];
+ for(const k of new Set(t.map(kind))){const[p,o]=pairUp(t.filter(c=>kind(c)===k));ps.push(...p);odd.push(...o)}
+ ps.sort((a,b)=>apart(a)-apart(b)||mah(b[0])-mah(a[0]));
+ const box=(g,txt)=>`<div class="pr" style="--n:${g.length}"><div>${g.map(one).join('')}</div><p>${txt}</p></div>`;
+ return(t.length?`<div class="prs">${ps.map(g=>box(g,apart(g)?nf(apart(g))+' mAh apart':'Same mAh')).join('')}${odd.map(c=>box([c],'No pair yet')).join('')}</div>`:'')
+  +(un.length?`<h3 class="rt">Not tested yet</h3><div class="cells">${un.map(one).join('')}</div>`:'')}
 
 /* list */
 function drawList(){const[k,d]=[by.slice(0,-1),by.slice(-1)==='-'?-1:1],q=$('find').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -304,8 +302,17 @@ $('list').onclick=e=>{const b=e.target.closest('[data-by]');if(b){const n=b.data
 $('find').oninput=drawList;$('find').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('view').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;ls.set('bl-home',v);render()}};
 
+/* eneloop defaults were 1900 and 750 until 1.4.0. Offer once to update cells added with those */
+const oldRated=()=>cells.filter(c=>c.model.trim().toLowerCase()==='eneloop'&&c.rated===(c.size==='AA'?1900:750)),newRated=c=>c.size==='AA'?2000:800;
+function drawOld(){const n=ls.get('bl-rated2')?0:oldRated().length;$('oldR').hidden=!n;if(n)$('oldR').firstElementChild.textContent=plural(n)+' still '+(n===1?'uses':'use')+' the old rated capacity. Change AA to 2,000 mAh and AAA to 800?'}
+const plural=n=>n+(n===1?' eneloop cell':' eneloop cells');
+$('oldNo').onclick=()=>{ls.set('bl-rated2','1');drawOld()};
+$('oldGo').onclick=async()=>{const b=$('oldGo'),l=oldRated().map(c=>[c.id,c.rated,newRated(c)]);if(b.disabled)return;b.disabled=true;
+ try{for(const[id,,n]of l)await ref(id).update({rated:n});toast(plural(l.length)+' updated',async()=>{for(const[id,o]of l)await ref(id).update({rated:o})})}catch(e){toast(errText(e))}b.disabled=false};
+
 /* rack */
 function render(){
+ drawOld();
  const act=cells.filter(c=>!c.retired),ret=cells.length-act.length;
  const has=cells.length>0;
  $('tools').hidden=!has;$('empty').hidden=has||!live;$('bar').hidden=!live&&!has;$('openLog').hidden=!act.length;
@@ -413,7 +420,7 @@ $('tF').onsubmit=e=>{e.preventDefault();act($('tGo'),$('tErr'),async()=>{const c
  const o=$('tMo').value,d=tTouched||editing?$('tDate').value:today(),bad=$('tMo').validity.badInput?'Resistance should be a number in mΩ, or left blank.':check(+$('tMah').value,o,d);if(bad)return bad;const mode=$('tMode').value,bi=mode==='breakin',br=bi?'':badRate($('tRate'));if(br)return br;
  const old=c.readings.find(r=>r.id===editing),r={id:old?old.id:uid(),d,t:old?old.t:Date.now(),mah:+$('tMah').value,mo:o?+o:null,note:$('tNote').value.trim(),mode,rate:bi?null:+$('tRate').value||null};
  if(!old){ls.set('bl-mode',mode);if(!bi)ls.set('bl-rate-'+c.size,$('tRate').value)}
- await ref(c.id).update({readings:order([...c.readings.filter(x=>x.id!==r.id),r])});resetT();toast(old?'Test updated':'Test saved')})};
+ await ref(c.id).update({readings:order([...c.readings.filter(x=>x.id!==r.id),r])});resetT();if(!old)$('cellDlg').close();toast(old?'Test updated':c.label+' test saved')})};
 $('hist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const c=get(),r=c.readings.find(x=>x.id===b.closest('.h').dataset.r);if(!r)return;
  if(b.dataset.a==='edit'){resetT();editing=r.id;$('tMah').value=r.mah;$('tMo').value=r.mo??'';$('tDate').value=r.d;$('tNote').value=r.note;$('tMode').value=r.mode;$('tRate').value=r.rate??'';tShow();$('tH').textContent='Edit test';$('tGo').textContent='Update test';$('tCancel').hidden=false;$('tH').scrollIntoView({block:'center'});$('tMah').focus({preventScroll:true})}
  else act(b,$('tErr'),async()=>{const id=c.id;await ref(id).update({readings:c.readings.filter(x=>x.id!==r.id)});if(editing===r.id)resetT();
@@ -462,7 +469,7 @@ $('bFile').onchange=async e=>{const f=e.target.files[0],m=$('bMsg');if(!f)return
 
 /* automatic backup: rewrites one file in a folder the user picked, after every change */
 const FILE='battery-log.json',canAuto='showDirectoryPicker'in window;
-let auto=null,aState='ok',aWhy='',aBusy=false,aAgain=false,aAsked=false,aT,pend=null,aStep='';
+let auto=null,aState='ok',aWhy='',aBusy=false,aAgain=false,aAsked=false,aT,pend=null,aStep='',aKnown=false,aLost=false;
 /* some Android storage calls can stall without an error, so give each a limit */
 const limit=(p,what)=>{let t;return Promise.race([p,new Promise((_,no)=>t=setTimeout(()=>no(new Error('Android stopped responding while '+what+'.')),20000))]).finally(()=>clearTimeout(t))};
 function rev(){return+ls.get('bl-rev')||0}
@@ -471,7 +478,7 @@ const fmtAt=t=>{const d=new Date(t);return fmt(d.getFullYear()+'-'+p2(d.getMonth
 const step=t=>{aStep=t;drawAuto()};
 function drawAuto(){const n=auto&&auto.handle.name,wait=auto&&rev()!==auto.rev;
  $('auto').hidden=!auto;if(auto)$('auto').textContent=aBusy?'Backing up…':wait&&cells.length?'Latest changes not backed up yet'+(auto.at?'. Last backup '+when(auto.at):'')+'.':auto.at?'Backed up to "'+n+'" '+when(auto.at)+'.':'';
- $('aMsg').textContent=aStep||(!canAuto?"This browser can't write to a folder. Open the app in Chrome 132 or later to use automatic backup.":auto?'':'No folder chosen yet. Pick one, and the app will save a copy there after every change. Use a folder that syncs to Google Drive to keep one off this phone too.');$('aMsg').hidden=!$('aMsg').textContent;
+ $('aMsg').textContent=aStep||(!canAuto?"This browser can't write to a folder. Open the app in Chrome 132 or later to use automatic backup.":auto?'':!aKnown?'Finding your backup folder…':aLost?"Your backup folder isn't answering. Restart the phone, or choose the folder again.":'No folder chosen yet. Pick one, and the app will save a copy there after every change. Use a folder that syncs to Google Drive to keep one off this phone too.');$('aMsg').hidden=!$('aMsg').textContent;
  $('aInfo').hidden=!auto||!!aStep;if(auto){const bad=wait&&!aBusy&&(aState==='paused'||aState==='error');
   $('iFile').textContent=FILE;$('iDir').textContent=n;$('iAt').textContent=auto.at?fmtAt(auto.at)+(auto.n?' ('+auto.n+(auto.n===1?' cell)':' cells)'):''):'Not saved yet';
   $('iState').className=bad?'bad':'';$('iState').textContent=aBusy?'Saving…':!cells.length?'On. Nothing to save until you add a cell':!wait?'On and up to date':aState==='paused'?'Paused. Tap Back up now and allow access':aState==='error'?'Failed. '+aWhy:'Changes waiting to be saved'}
@@ -482,12 +489,15 @@ async function allowed(h,ask){const o={mode:'readwrite'};let p=await h.queryPerm
 async function putFile(dir,data){const w=await(await dir.getFileHandle(FILE,{create:true})).createWritable();
  try{await w.write(data);await w.close()}catch(e){try{await w.abort()}catch{}throw e}
  if(await(await(await dir.getFileHandle(FILE)).getFile()).text()!==data)throw new Error("The file didn't match after saving.")}
+/* the folder may never answer, so it's looked up after the cells are on screen */
+async function recall(){if(canAuto)try{const a=await limit(db.meta.get('auto'),'finding the backup folder');if(a&&!auto)auto=a}catch{aLost=true}
+ aKnown=true;drawAuto();if(auto&&rev()!==auto.rev)autoRun(false)}
 function autoSoon(){if(!auto)return;drawAuto();clearTimeout(aT);aT=setTimeout(()=>{const a=!aAsked;aAsked=true;autoRun(a)},400)}
 /* never writes an empty app over a backup */
 async function autoRun(ask){if(!auto||!live)return;if(aBusy){aAgain=true;return}
  if(!cells.length)return drawAuto();
  aBusy=true;drawAuto();const h=auto.handle;
- try{if(!await allowed(h,ask))aState='paused';
+ try{if(!await limit(allowed(h,ask),'asking for access').catch(()=>false))aState='paused';
   else{const v=rev(),n=cells.length;await limit(putFile(h,dump()),'saving the file');if(auto?.handle===h){auto={handle:h,at:Date.now(),rev:v,n};await db.meta.set('auto',auto)}ls.set('bl-backup',today());aState='ok'}}
  catch(e){aState=e?.name==='NotAllowedError'?'paused':'error';aWhy=e?.name==='NotFoundError'?"The folder can't be found. Choose it again.":(e?.message||'Choose the folder again.')}
  aBusy=false;drawAuto();if(aAgain){aAgain=false;return autoRun(false)}
@@ -518,8 +528,7 @@ $('install').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('install').
  const fail=()=>{live=false;$('sum').textContent='';note("Your saved cells couldn't be opened. Close other windows of this app and reload. Private browsing can also block storage.")};
  const slow=setTimeout(()=>note('This is taking longer than it should. Your cells are still stored. Close any other copies of this app, including Chrome tabs, then open it again.'),6000);
  try{db=await openStore()}catch{clearTimeout(slow);return fail()}
- if(canAuto)try{auto=await db.meta?.get('auto')||null}catch{}
- db.collection('cells').onSnapshot(s=>{cells=s.docs.map(d=>clean(d.id,d.data()||{}));const first=!live;live=true;if(first){clearTimeout(slow);note('')}render();if(first){drawAuto();if(auto&&rev()!==auto.rev)autoRun(false);if(cells.length)keep(true)}if(cur)drawCell()},fail);
+ db.collection('cells').onSnapshot(s=>{cells=s.docs.map(d=>clean(d.id,d.data()||{}));const first=!live;live=true;if(first){clearTimeout(slow);note('')}render();if(first){drawAuto();recall();if(cells.length)keep(true)}if(cur)drawCell()},fail);
 })();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script>
