@@ -40,7 +40,7 @@ h1{font-size:34px}
 .tools select{background:var(--deep);border:0;border-radius:12px;min-height:46px;padding:0 12px;color:#fff;flex:1 1 100%;max-width:420px}
 #find{background:#fff;color:#0c1b36;border:0;min-height:46px;flex:1 1 100%;max-width:420px;color-scheme:light}#find::placeholder{color:#51607a}
 </style>
-<header><div class="wrap"><h1>Battery log<small id="version">v1.5.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
+<header><div class="wrap"><h1>Battery log<small id="version">v1.6.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
 <div class="wrap">
 <p id="sum">Loading your cells…</p>
 <p id="auto" hidden></p>
@@ -49,7 +49,7 @@ h1{font-size:34px}
 <div class="tools" id="tools" hidden>
  <div class="seg" id="view" role="group" aria-label="View"><button data-v="rack">Rack</button><button data-v="list">List</button></div>
  <div class="seg" id="filter" role="group" aria-label="Size"><button data-v="all">All</button><button data-v="AA">AA</button><button data-v="AAA">AAA</button></div>
- <select id="sort" aria-label="Sort cells"><option value="match">Matched pairs</option><option value="label">Sort by label</option><option value="weak">Weakest first</option><option value="old">Longest untested first</option><option value="age">Oldest first</option></select>
+ <select id="sort" aria-label="Sort cells"><option value="match">Matched pairs</option><option value="label">Sort by label</option><option value="high">Highest capacity first</option><option value="weak">Lowest capacity first</option><option value="old">Longest untested first</option><option value="age">Oldest first</option></select>
  <input id="find" type="search" placeholder="Find a label or year" aria-label="Find a battery" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" hidden>
 </div>
 </div>
@@ -236,7 +236,7 @@ const MODELS=[['eneloop',2000,800],['eneloop pro',2500,930],['eneloop lite',950,
 let db=null,live=false,cells=[],cur=null,editing=null,showRet=false;
 let filter=ls.get('bl-filter')||'all',sort=ls.get('bl-view')||'match';
 if(!['all','AA','AAA'].includes(filter))filter='all';
-if(!['match','label','weak','old','age'].includes(sort))sort='match';
+if(!['match','label','high','weak','old','age'].includes(sort))sort='match';
 $('sort').value=sort;
 let view=ls.get('bl-home')==='list'?'list':'rack',by=(ls.get('bl-list')||'label+').match(/^(label|year|mah)([+-])$/)?ls.get('bl-list')||'label+':'label+';
 
@@ -322,7 +322,7 @@ function render(){
  const low=act.filter(c=>pct(c)!=null&&pct(c)<80).length,un=act.filter(c=>!last(c)).length;
  if(has)$('sum').textContent=act.length+(act.length===1?' cell':' cells')+' in use'+(un?', '+un+' not tested yet':'')+(low?', '+low+' below 80% of rated':act.length>un?', none of those tested below 80%':'')+'.';
  else if(live)$('sum').textContent='No cells yet.';
- const s={match:byLabel,label:byLabel,weak:(a,b)=>(pct(a)??1e9)-(pct(b)??1e9)||byLabel(a,b),age:(a,b)=>(a.year||9999)-(b.year||9999)||byLabel(a,b),old:(a,b)=>(last(a)?.d||'').localeCompare(last(b)?.d||'')||byLabel(a,b)}[sort];
+ const s={match:byLabel,label:byLabel,high:(a,b)=>(last(b)?.mah??0)-(last(a)?.mah??0)||byLabel(a,b),weak:(a,b)=>(last(a)?.mah??1e9)-(last(b)?.mah??1e9)||byLabel(a,b),age:(a,b)=>(a.year||9999)-(b.year||9999)||byLabel(a,b),old:(a,b)=>(last(a)?.d||'').localeCompare(last(b)?.d||'')||byLabel(a,b)}[sort];
  const one=c=>{const p=pct(c),l=last(c);
   return `<button class="cell ${c.size}" data-id="${esc(c.id)}"><span class="can">${p==null?'':`<i style="height:${Math.max(4,Math.min(100,p)*.955)}%;background:${tint(l.mah,c.rated)}"></i>`}</span><b>${esc(c.label)}</b>${l?`<span>${nf(l.mah)}</span><em>${p==null?'mAh':p+'%'}</em>`:'<em>Not tested</em>'}</button>`};
  const rack=(t,list,sub,sets)=>list.length?`<section class="rack"><h2>${t}<small>${sub}</small></h2>${key(list)}${sets?sets(list,one):`<div class="cells">${list.sort(s).map(one).join('')}</div>`}</section>`:'';
