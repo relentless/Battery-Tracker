@@ -503,9 +503,10 @@ addEventListener('appinstalled',()=>{$('install').hidden=true;keep(true)});
 $('install').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('install').hidden=true;await a.prompt()};
 (async()=>{
  const fail=()=>{live=false;$('sum').textContent='';note("Your saved cells couldn't be opened. Close other windows of this app and reload. Private browsing can also block storage.")};
- try{db=await openStore()}catch{return fail()}
+ const slow=setTimeout(()=>note('This is taking longer than it should. Your cells are still stored. Close any other copies of this app, including Chrome tabs, then open it again.'),6000);
+ try{db=await openStore()}catch{clearTimeout(slow);return fail()}
  if(canAuto)try{auto=await db.meta?.get('auto')||null}catch{}
- db.collection('cells').onSnapshot(s=>{cells=s.docs.map(d=>clean(d.id,d.data()||{}));const first=!live;live=true;render();if(first){drawAuto();if(auto&&rev()!==auto.rev)autoRun(false);if(cells.length)keep(true)}if(cur)drawCell()},fail);
+ db.collection('cells').onSnapshot(s=>{cells=s.docs.map(d=>clean(d.id,d.data()||{}));const first=!live;live=true;if(first){clearTimeout(slow);note('')}render();if(first){drawAuto();if(auto&&rev()!==auto.rev)autoRun(false);if(cells.length)keep(true)}if(cur)drawCell()},fail);
 })();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script>

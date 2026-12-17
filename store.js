@@ -1,11 +1,11 @@
-/* Local data store: one IndexedDB object store, one record per battery,
-   plus a small 'meta' store that remembers the automatic backup folder.
+/* Local data store: one IndexedDB record per battery in 'battery-tracker'.
+   The automatic backup folder is remembered in a separate database, 'battery-tracker-meta'.
+   Neither is ever upgraded: an upgrade waits for every other open copy of the app to close,
+   and a copy frozen in a background tab can block it for good. For a new kind of data, add a database.
    Offers doc(path).set/update/delete and collection(name).onSnapshot, which is all index.html uses. */
 const openStore = () => new Promise((resolve, reject) => {
-  const req = indexedDB.open('battery-tracker', 2);
-  req.onupgradeneeded = () => {
-    for (const name of ['cells', 'meta']) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
-  };
+  const req = indexedDB.open('battery-tracker'); // no version: opens whatever exists
+  req.onupgradeneeded = () => req.result.createObjectStore('cells');
   req.onerror = () => reject(req.error);
   req.onsuccess = () => {
     const idb = req.result, listeners = new Set();
@@ -29,11 +29,21 @@ const openStore = () => new Promise((resolve, reject) => {
       tx.onabort = () => fail(missing ? { code: 'missing' } : tx.error?.name === 'QuotaExceededError' ? { code: 'quota_exceeded' } : tx.error);
     }).then(async () => { channel?.postMessage(1); await emit(); });
 
-    const metaTx = (mode, work) => new Promise((ok, fail) => {
-      const tx = idb.transaction('meta', mode), q = work(tx.objectStore('meta'));
-      tx.oncomplete = () => ok(q.result);
-      tx.onabort = () => fail(tx.error);
+    let metaDb;
+    const openMeta = () => metaDb ||= new Promise((ok, fail) => {
+      const q = indexedDB.open('battery-tracker-meta');
+      q.onupgradeneeded = () => q.result.createObjectStore('meta');
+      q.onsuccess = () => ok(q.result);
+      q.onerror = () => { metaDb = null; fail(q.error); };
     });
+    const metaTx = async (mode, work) => {
+      const m = await openMeta();
+      return new Promise((ok, fail) => {
+        const tx = m.transaction('meta', mode), q = work(tx.objectStore('meta'));
+        tx.oncomplete = () => ok(q.result);
+        tx.onabort = () => fail(tx.error);
+      });
+    };
 
     resolve({
       meta: {

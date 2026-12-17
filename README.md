@@ -20,7 +20,7 @@ Battery data stays in the browser's IndexedDB on the device that entered it. It 
 
 In Chrome 132 or later, **Back up > Choose a folder** picks a folder on the device. After every change the app rewrites `battery-log.json` there, then reads it back to check it. The app doesn't upload the file; use a sync app on that folder to get it to Google Drive or similar.
 
-- The folder handle is kept in the `meta` store in IndexedDB. Chrome may ask for access again after a restart, and the home screen shows when that's needed.
+- The folder handle is kept in its own IndexedDB database, `battery-tracker-meta`. Chrome may ask for access again after a restart, and the home screen shows when that's needed.
 - If the chosen folder already has a backup with cells or tests the app lacks, it asks whether to restore them first.
 - An empty app never overwrites a backup.
 
@@ -44,6 +44,6 @@ In Chrome 132 or later, **Back up > Choose a folder** picks a folder on the devi
 
 GitHub Pages: **Settings > Pages > Deploy from a branch**, then `main` and `/ (root)`. Any static HTTPS host works, as all paths are relative. Moving to a different address starts with an empty store, so back up first and restore afterwards.
 
-After a push, the new version appears the second time the app is opened.
+After a push, the new version appears the next time the app is opened with a connection.
 
 To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.
