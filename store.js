@@ -1,8 +1,11 @@
-/* Local data store: one IndexedDB object store, one record per battery.
+/* Local data store: one IndexedDB object store, one record per battery,
+   plus a small 'meta' store that remembers the automatic backup folder.
    Offers doc(path).set/update/delete and collection(name).onSnapshot, which is all index.html uses. */
 const openStore = () => new Promise((resolve, reject) => {
-  const req = indexedDB.open('battery-tracker', 1);
-  req.onupgradeneeded = () => req.result.createObjectStore('cells');
+  const req = indexedDB.open('battery-tracker', 2);
+  req.onupgradeneeded = () => {
+    for (const name of ['cells', 'meta']) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
+  };
   req.onerror = () => reject(req.error);
   req.onsuccess = () => {
     const idb = req.result, listeners = new Set();
@@ -26,7 +29,18 @@ const openStore = () => new Promise((resolve, reject) => {
       tx.onabort = () => fail(missing ? { code: 'missing' } : tx.error?.name === 'QuotaExceededError' ? { code: 'quota_exceeded' } : tx.error);
     }).then(async () => { channel?.postMessage(1); await emit(); });
 
+    const metaTx = (mode, work) => new Promise((ok, fail) => {
+      const tx = idb.transaction('meta', mode), q = work(tx.objectStore('meta'));
+      tx.oncomplete = () => ok(q.result);
+      tx.onabort = () => fail(tx.error);
+    });
+
     resolve({
+      meta: {
+        get: key => metaTx('readonly', s => s.get(key)),
+        set: (key, value) => metaTx('readwrite', s => s.put(value, key)),
+        delete: key => metaTx('readwrite', s => s.delete(key)),
+      },
       doc: path => {
         const id = path.split('/')[1];
         return {

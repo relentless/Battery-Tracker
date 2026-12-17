@@ -29,7 +29,9 @@ h1{font-size:34px}
 .hb{display:flex;gap:8px;flex:none}
 .ghost{background:var(--deep);color:#fff}
 #sum{color:var(--soft);padding-top:6px}
-#note{background:#ffd54a;color:#2b2000;border-radius:12px;padding:10px 14px;margin-top:12px}
+#auto{color:var(--soft);font-size:14px;padding-top:2px}
+#note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;background:#ffd54a;color:#2b2000;border-radius:12px;padding:10px 14px;margin-top:12px}
+#note button{background:#2b2000;color:#fff}
 .tools{display:flex;flex-wrap:wrap;gap:10px;padding-top:16px}
 .seg{display:flex;background:var(--deep);border-radius:12px;padding:3px}
 .seg button{min-height:40px;padding:4px 14px;color:var(--soft);border-radius:9px}
@@ -40,7 +42,8 @@ h1{font-size:34px}
 <header><div class="wrap"><h1>Battery log</h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
 <div class="wrap">
 <p id="sum">Loading your cells…</p>
-<p id="note" hidden role="status"></p>
+<p id="auto" hidden></p>
+<div id="note" hidden role="status"><span></span><button hidden></button></div>
 <div class="tools" id="tools" hidden>
  <div class="seg" id="view" role="group" aria-label="View"><button data-v="rack">Rack</button><button data-v="list">List</button></div>
  <div class="seg" id="filter" role="group" aria-label="Size"><button data-v="all">All</button><button data-v="AA">AA</button><button data-v="AAA">AAA</button></div>
@@ -187,6 +190,12 @@ details{border-top:1px solid var(--line);margin-top:22px}summary{min-height:48px
 </div></dialog>
 
 <dialog id="bkDlg" aria-labelledby="bH"><div class="top"><h2 id="bH">Back up</h2><button data-close>Close</button></div><div class="in">
+ <h3 style="margin-top:0">Automatic backup</h3>
+ <p id="aMsg"></p>
+ <div id="aAsk" hidden><p id="aQ" style="padding:10px 0;font-weight:700"></p><div class="btns"><button class="go" id="aMerge">Restore them first</button><button class="sec" id="aReplace">Replace the file</button></div></div>
+ <div class="btns" id="aBtns" style="padding-top:12px"><button class="go" id="aPick">Choose a folder</button><button class="sec" id="aNow">Back up now</button><button class="del" id="aOff">Turn off</button></div>
+ <p class="err" id="aErr2" role="alert" style="padding-top:10px"></p>
+ <h3>Manual backup</h3>
  <p>Your data is kept only in this browser on this device. Share a backup to Dropbox, OneDrive or anywhere else so you can get it back.</p>
  <p class="hint" id="bLast" style="padding:6px 0 0"></p><p class="hint" id="bKeep" style="padding:0 0 14px"></p>
  <div class="btns"><button class="go" id="bShare">Share backup</button><button class="sec" id="bJson">Save to this device</button><button class="sec" id="bCsv">Save as CSV</button><button class="sec" id="bCopy">Copy backup text</button></div>
@@ -243,7 +252,7 @@ const clean=(id,d)=>({id,label:String(d.label??'?'),size:d.size==='AAA'?'AAA':'A
 const body=c=>{const{id,...b}=c;return b};
 const byLabel=(a,b)=>a.label.localeCompare(b.label,'en',{numeric:true});
 
-function note(t){$('note').hidden=!t;$('note').textContent=t||''}
+function note(t,label,go){const[s,b]=$('note').children;$('note').hidden=!t;s.textContent=t||'';b.hidden=!label;b.textContent=label||'';b.onclick=go||null}
 function errText(e){const c=e&&e.code;return c==='quota_exceeded'?'This device is out of storage. Free up some space, then try again.':c==='missing'?'That cell was deleted in another window.':"Couldn't save. Close the app, open it again and retry."}
 async function act(btn,err,fn){
  if(btn.disabled)return;err.textContent='';
@@ -251,9 +260,11 @@ async function act(btn,err,fn){
  btn.disabled=true;const tm=setTimeout(()=>err.textContent='Still saving. Keep this open until it finishes.',8000);
  try{const m=await fn();clearTimeout(tm);err.textContent=m||''}catch(e){clearTimeout(tm);err.textContent=errText(e)}
  btn.disabled=false}
-const ref=id=>{const d=db.doc('cells/'+id),w=f=>async x=>{await f(x);if(!ls.get('bl-first'))ls.set('bl-first',today());ls.set('bl-changed',today());remind()};return{set:w(d.set),update:w(d.update),delete:w(d.delete)}};
+const ref=id=>{const d=db.doc('cells/'+id),w=f=>async x=>{await f(x);if(!ls.get('bl-first'))ls.set('bl-first',today());ls.set('bl-changed',today());ls.set('bl-rev',rev()+1);remind();autoSoon()};return{set:w(d.set),update:w(d.update),delete:w(d.delete)}};
 /* remind when there are changes and the last backup is 30 days old, or 7 days after the first entry if there has never been one */
 function remind(){const b=ls.get('bl-backup'),base=b||ls.get('bl-first'),ch=ls.get('bl-changed');if(!live)return;
+ if(auto){const n=auto.handle.name,wait=rev()!==auto.rev;
+  return aState==='paused'&&wait?note('Automatic backup is paused. Allow access to "'+n+'" to carry on.','Allow',()=>autoRun(true)):aState==='error'&&wait?note('Automatic backup failed. '+aWhy,'Fix',openBk):note('')}
  const days=base&&isDate(base)?Math.round((ts(today())-ts(base))/864e5):0;
  note(cells.length&&ch&&ch>=base&&days>=(b?30:7)?(b?'Last backup was '+days+' days ago.':"You haven't backed up yet.")+' Tap Back up to keep a copy somewhere safe.':'')}
 let tT;
@@ -417,9 +428,10 @@ function lastBk(){const l=ls.get('bl-backup');$('bLast').textContent=l&&isDate(l
 const fileOf=(ext,data,type)=>new File([data],'battery-log-'+today()+'.'+ext,{type});
 const probe=()=>{try{return!!navigator.canShare?.({files:[fileOf('txt','x','text/plain')]})}catch{return false}};
 async function keep(ask){try{const s=navigator.storage;if(!s?.persisted)return null;return await s.persisted()||(ask?await s.persist():false)}catch{return null}}
-$('openBackup').onclick=async()=>{$('bMsg').textContent='';lastBk();const sh=probe();$('bShare').hidden=!sh;$('bJson').className=sh?'sec':'go';bkBtns();$('bKeep').textContent='';$('bkDlg').showModal();
+const openBk=async()=>{$('aAsk').hidden=true;$('aErr2').textContent='';pend=null;drawAuto();$('bMsg').textContent='';lastBk();const sh=probe();$('bShare').hidden=!sh;$('bJson').className=sh?'sec':'go';bkBtns();$('bKeep').textContent='';$('bkDlg').showModal();
  const k=await keep(true);$('bKeep').textContent=k===true?'The browser has agreed not to clear this data automatically.':k===false?'The browser may clear this data if the device runs very low on space. Installing the app helps prevent that.':''};
 const bkBtns=()=>{for(const i of['bShare','bJson','bCsv','bCopy'])$(i).disabled=!cells.length};
+$('openBackup').onclick=openBk;
 const done=()=>{ls.set('bl-backup',today());lastBk();remind()};
 function save(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 /* Chrome on Android only shares some file types. Plain text is one and JSON isn't, so the shared backup is the same JSON named .txt. */
@@ -429,17 +441,60 @@ $('bShare').onclick=async()=>{const m=$('bMsg'),data=dump();m.textContent='';
 $('bJson').onclick=()=>{save(fileOf('json',dump(),'application/json'));done();$('bMsg').textContent='Saving to Downloads.'};
 $('bCsv').onclick=()=>{save(fileOf('csv',csv(),'text/csv'));$('bMsg').textContent='Saving to Downloads.'};
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(dump());$('bMsg').textContent='Copied. Paste it into a text file ending in .json.'}catch{$('bMsg').textContent="Copying isn't allowed here."}};
-$('bFile').onchange=async e=>{const f=e.target.files[0],m=$('bMsg');if(!f)return;e.target.disabled=true;
- try{if(!live){m.textContent='Your saved data is still loading. Try again in a moment.';return}
-  let j;try{j=JSON.parse(await f.text())}catch{}
-  if(!j||j.app!=='battery-log'||!Array.isArray(j.cells)){m.textContent="That isn't a Battery log backup file.";return}
-  m.textContent='Restoring…';let nc=0,nt=0;
+async function merge(j){let nc=0,nt=0;
   for(const d of j.cells){if(!d||!/^[\w-]{1,60}$/.test(d.id))continue;const n=clean(d.id,d),h=cells.find(c=>c.id===n.id);
    if(!h){await ref(n.id).set(body(n));nc++;nt+=n.readings.length}
    else{const add=n.readings.filter(r=>!h.readings.some(x=>x.id===r.id));if(add.length){await ref(n.id).update({readings:order([...h.readings,...add])});nt+=add.length}}}
+ return[nc,nt]}
+const isBk=j=>j&&j.app==='battery-log'&&Array.isArray(j.cells);
+$('bFile').onchange=async e=>{const f=e.target.files[0],m=$('bMsg');if(!f)return;e.target.disabled=true;
+ try{if(!live){m.textContent='Your saved data is still loading. Try again in a moment.';return}
+  let j;try{j=JSON.parse(await f.text())}catch{}
+  if(!isBk(j)){m.textContent="That isn't a Battery log backup file.";return}
+  m.textContent='Restoring…';const[nc,nt]=await merge(j);
   m.textContent=nc||nt?`Restored ${nc} cell${nc===1?'':'s'} and ${nt} test${nt===1?'':'s'}.`:'Everything in that file is already here.'}
  catch(x){m.textContent=errText(x)+' Anything restored so far is kept.'}
  finally{bkBtns();e.target.disabled=false;e.target.value=''}};
+
+/* automatic backup: rewrites one file in a folder the user picked, after every change */
+const FILE='battery-log.json',canAuto='showDirectoryPicker'in window;
+let auto=null,aState='ok',aWhy='',aBusy=false,aAgain=false,aAsked=false,aT,pend=null;
+function rev(){return+ls.get('bl-rev')||0}
+const when=t=>{const d=new Date(t),s=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());return(s===today()?'today':fmt(s))+' at '+p2(d.getHours())+':'+p2(d.getMinutes())};
+function drawAuto(){const n=auto&&auto.handle.name,wait=auto&&rev()!==auto.rev;
+ $('auto').hidden=!auto;if(auto)$('auto').textContent=aBusy?'Backing up…':wait&&cells.length?'Latest changes not backed up yet'+(auto.at?'. Last backup '+when(auto.at):'')+'.':auto.at?'Backed up to "'+n+'" '+when(auto.at)+'.':'';
+ $('aMsg').textContent=!canAuto?"This browser can't write to a folder. Open the app in Chrome 132 or later to use automatic backup.":auto?'Every change is saved to '+FILE+' in "'+n+'".'+(auto.at?' Last written '+when(auto.at)+'.':''):'Pick a folder once, and the app will save a copy there after every change. Use a folder that syncs to Google Drive to keep one off this phone too.';
+ $('aPick').hidden=!canAuto;$('aPick').textContent=auto?'Change folder':'Choose a folder';$('aPick').className=auto?'sec':'go';$('aNow').hidden=$('aOff').hidden=!auto;$('aBtns').hidden=!!pend;remind()}
+async function allowed(h,ask){const o={mode:'readwrite'};let p=await h.queryPermission(o);
+ if(p!=='granted'&&ask)try{p=await h.requestPermission(o)}catch{}
+ return p==='granted'}
+async function putFile(dir,data){const w=await(await dir.getFileHandle(FILE,{create:true})).createWritable();
+ try{await w.write(data);await w.close()}catch(e){try{await w.abort()}catch{}throw e}
+ if(await(await(await dir.getFileHandle(FILE)).getFile()).text()!==data)throw new Error("The file didn't match after saving.")}
+function autoSoon(){if(!auto)return;drawAuto();clearTimeout(aT);aT=setTimeout(()=>{const a=!aAsked;aAsked=true;autoRun(a)},400)}
+/* never writes an empty app over a backup */
+async function autoRun(ask){if(!auto||!live)return;if(aBusy){aAgain=true;return}
+ if(!cells.length)return drawAuto();
+ aBusy=true;drawAuto();const h=auto.handle;
+ try{if(!await allowed(h,ask))aState='paused';
+  else{const v=rev();await putFile(h,dump());if(auto?.handle===h){auto={handle:h,at:Date.now(),rev:v};await db.meta.set('auto',auto)}ls.set('bl-backup',today());aState='ok'}}
+ catch(e){aState=e?.name==='NotAllowedError'?'paused':'error';aWhy=e?.name==='NotFoundError'?"The folder can't be found. Choose it again.":(e?.message||'Choose the folder again.')}
+ aBusy=false;drawAuto();if(aAgain){aAgain=false;return autoRun(false)}
+ return aState}
+async function startAuto(h){auto={handle:h,at:0,rev:-1};aState='ok';pend=null;$('aAsk').hidden=true;await db.meta.set('auto',auto);const s=await autoRun(true);lastBk();
+ $('aErr2').textContent=s==='error'?aWhy:s==='paused'?'Chrome needs your permission to write to that folder. Tap Back up now to allow it.':''}
+$('aPick').onclick=async()=>{$('aErr2').textContent='';let h;
+ if(!live||!db.meta){$('aErr2').textContent='Close the app and open it again, then retry.';return}
+ try{h=await window.showDirectoryPicker({id:'battery-backup',mode:'readwrite',startIn:'documents'})}catch(e){if(e?.name!=='AbortError')$('aErr2').textContent="That folder can't be used. Try making a new folder inside Documents.";return}
+ try{let j=null;try{j=JSON.parse(await(await(await h.getFileHandle(FILE)).getFile()).text())}catch(e){if(e?.name!=='NotFoundError'&&!(e instanceof SyntaxError))throw e}
+  const extra=isBk(j)&&j.cells.some(c=>{const x=c&&cells.find(y=>y.id===c.id);return c&&(!x||(c.readings||[]).some(q=>!x.readings.some(z=>z.id===q.id)))});
+  if(extra){pend={h,j};drawAuto();$('aQ').textContent='"'+h.name+'" already has a backup of '+j.cells.length+(j.cells.length===1?' cell':' cells')+", including some cells or tests that aren't in this app.";$('aReplace').hidden=!cells.length;$('aAsk').hidden=false;return}
+  await startAuto(h)}
+ catch(e){pend=null;$('aErr2').textContent="Couldn't use that folder. "+(e?.message||'')}};
+$('aMerge').onclick=async()=>{if(!pend)return;const{h,j}=pend;try{const[c,t]=await merge(j);await startAuto(h);bkBtns();toast('Restored '+c+' cell'+(c===1?'':'s')+' and '+t+' test'+(t===1?'':'s'))}catch(e){$('aErr2').textContent=errText(e)}};
+$('aReplace').onclick=()=>pend&&startAuto(pend.h).catch(e=>$('aErr2').textContent=errText(e));
+$('aNow').onclick=async()=>{const s=await autoRun(true);lastBk();$('aErr2').textContent=s==='error'?aWhy:s==='paused'?'Chrome was not given permission to write to that folder.':'';if(s==='ok')toast('Backed up')};
+$('aOff').onclick=async()=>{const old=auto;auto=null;clearTimeout(aT);await db.meta.delete('auto');drawAuto();toast('Automatic backup is off',async()=>{await db.meta.set('auto',old);auto=old;drawAuto();autoRun(false)})};
 
 /* start */
 let ask=null;
@@ -449,7 +504,8 @@ $('install').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('install').
 (async()=>{
  const fail=()=>{live=false;$('sum').textContent='';note("Your saved cells couldn't be opened. Close other windows of this app and reload. Private browsing can also block storage.")};
  try{db=await openStore()}catch{return fail()}
- db.collection('cells').onSnapshot(s=>{cells=s.docs.map(d=>clean(d.id,d.data()||{}));const first=!live;live=true;render();if(first){remind();if(cells.length)keep(true)}if(cur)drawCell()},fail);
+ if(canAuto)try{auto=await db.meta?.get('auto')||null}catch{}
+ db.collection('cells').onSnapshot(s=>{cells=s.docs.map(d=>clean(d.id,d.data()||{}));const first=!live;live=true;render();if(first){drawAuto();if(auto&&rev()!==auto.rev)autoRun(false);if(cells.length)keep(true)}if(cur)drawCell()},fail);
 })();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script>

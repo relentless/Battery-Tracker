@@ -16,7 +16,15 @@ Tracks the measured capacity and internal resistance of rechargeable AA and AAA 
 
 Battery data stays in the browser's IndexedDB on the device that entered it. It is never uploaded and is not in this repo. Clearing the site's data in Chrome, or losing the device, deletes it, so use **Back up** regularly. A few preferences, such as the last view used, are in `localStorage`.
 
-## Backups
+## Automatic backup
+
+In Chrome 132 or later, **Back up > Choose a folder** picks a folder on the device. After every change the app rewrites `battery-log.json` there, then reads it back to check it. The app doesn't upload the file; use a sync app on that folder to get it to Google Drive or similar.
+
+- The folder handle is kept in the `meta` store in IndexedDB. Chrome may ask for access again after a restart, and the home screen shows when that's needed.
+- If the chosen folder already has a backup with cells or tests the app lacks, it asks whether to restore them first.
+- An empty app never overwrites a backup.
+
+## Manual backups
 
 - **Share backup** opens Android's share menu with a `.txt` file. It's JSON inside; Chrome on Android doesn't share `.json` files.
 - **Save to this device** downloads the same data as `.json`.
