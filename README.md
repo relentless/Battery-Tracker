@@ -34,7 +34,7 @@ In Chrome 132 or later, **Back up > Choose a folder** picks a folder on the devi
 ```json
 { "app": "battery-log", "version": 1, "cells": [
   { "id": "abc123", "label": "A1", "size": "AA", "model": "eneloop", "rated": 1900, "year": 2020,
-    "place": "", "notes": "", "retired": false,
+    "casing": "white", "place": "", "notes": "", "retired": false,
     "readings": [{ "id": "r1", "d": "2026-01-31", "mah": 1850, "mo": 25, "mode": "discharge", "rate": 0.5, "note": "" }] } ] }
 ```
 

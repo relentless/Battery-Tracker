@@ -40,7 +40,7 @@ h1{font-size:34px}
 .tools select{background:var(--deep);border:0;border-radius:12px;min-height:46px;padding:0 12px;color:#fff;flex:1 1 100%;max-width:420px}
 #find{background:#fff;color:#0c1b36;border:0;min-height:46px;flex:1 1 100%;max-width:420px;color-scheme:light}#find::placeholder{color:#51607a}
 </style>
-<header><div class="wrap"><h1>Battery log<small id="version">v1.7.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
+<header><div class="wrap"><h1>Battery log<small id="version">v1.8.0</small></h1><span class="hb"><button class="ghost" id="install" hidden>Install</button><button class="ghost" id="openBackup">Back up</button></span></div></header>
 <div class="wrap">
 <p id="sum">Loading your cells…</p>
 <p id="auto" hidden></p>
@@ -57,27 +57,22 @@ h1{font-size:34px}
 <style>
 .rack{padding-top:24px}.rack h2{font-size:22px}.rack h2 small{font-size:14px;font-weight:500;color:var(--soft);margin-inline-start:8px}
 .key{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);padding-top:10px;max-width:420px}.key i{flex:1;display:flex;height:12px;border-radius:6px;overflow:hidden;border:2px solid #fff}.key u{flex:1}
-.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:18px 6px;padding-top:14px}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px 4px;padding-top:14px}
 .rt{font-size:17px;margin:26px 0 8px}
-.prs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,156px),1fr));gap:12px 8px;padding-top:18px}
-.pr{background:var(--deep);border-radius:14px;padding:4px 2px 8px;text-align:center}
-.pr>div{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}.pr p{font-size:13px;color:var(--soft);border-top:1px solid #ffffff38;margin:4px 10px 0;padding-top:5px}
-.pr .can{box-shadow:none}.pr .cell:hover{background:#ffffff1a}
-.cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 2px;color:#fff;line-height:1.25;text-align:center}
-.cell:hover{background:var(--deep)}
-.can{display:block;position:relative;width:44px;height:134px;margin:8px 0 9px;border-radius:7px;background:#fff;box-shadow:5px 5px 0 var(--deep)}
-.can::before{content:"";position:absolute;top:-7px;left:50%;width:34%;height:7px;margin-left:-17%;border-radius:3px 3px 0 0;background:#cfd6df}
-.can::after{content:"";position:absolute;inset:0;border-radius:7px;background:linear-gradient(90deg,#0002,#fff6 28%,#fff0 50%,#0003)}
-.AAA .can{width:32px;height:118px}
-.can i{position:absolute;inset:auto 3px 3px;border-radius:4px;background:var(--ok)}
-.cell b{font-size:16px;font-weight:900;max-width:100%;overflow-wrap:anywhere}.cell span{font-size:14px}.cell em{font-style:normal;font-size:13px;color:var(--soft)}
+.prs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;padding-top:16px}
+.pr{display:grid;grid-template-columns:1fr 1fr;background:#ffffff14;border-radius:14px;padding:4px}
+.pr .cell:only-child{grid-column:1/-1;width:50%;justify-self:center}
+.cell{position:relative;padding:3px 1px;color:#fff;min-height:0}.cell:hover{background:#ffffff1a}
+.dial{display:block;position:relative;max-width:104px;margin:auto}.dial svg{width:100%;height:auto}
+.dial b{position:absolute;inset:17% 18% 29%;display:grid;place-content:center;text-align:center;font-size:13px;font-weight:900;line-height:1;color:#fff;overflow:hidden;overflow-wrap:anywhere}.dial b>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.dial b u{text-decoration:none;white-space:nowrap}
+.dial em{position:absolute;inset:auto 0 9%;text-align:center;font-style:normal;font-size:15px;font-weight:900;line-height:1.1;color:#ffd54a}
 #list table{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
 #list th{text-align:start;padding:0}#list th button{color:var(--soft);padding:8px 0;font-size:14px;white-space:nowrap}#list th[aria-sort] button{color:#fff;font-weight:900}
 #list td{border-top:1px solid #ffffff2e;padding:0 8px 0 0}#list tbody tr{cursor:pointer}#list tbody tr:hover{background:var(--deep)}
 #list td button{width:100%;text-align:start;padding:8px 0;font-weight:900;overflow-wrap:anywhere}#list td small{font-weight:500;color:var(--soft);font-size:13px;margin-inline-start:6px}
 #list .n{text-align:end;padding-inline-end:0;white-space:nowrap}#list .n button{width:auto}#list .n i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;margin-inline-start:8px;vertical-align:-2px}
 #list>p{padding-top:20px}
-#empty{padding-top:34px;text-align:center}#empty .row{display:flex;justify-content:center;align-items:flex-end;gap:18px;padding-bottom:24px}
+#empty{padding-top:34px;text-align:center}#empty .row{display:flex;justify-content:center;gap:10px;padding-bottom:24px}#empty .dial{width:78px;margin:0}
 #empty h2{font-size:28px}#empty p{max-width:34em;margin:10px auto 0;color:var(--soft)}
 #foot{text-align:center;padding-top:22px}#foot button{color:var(--soft);font-size:15px}
 #showRet{color:var(--soft);margin-top:22px;text-decoration:underline;padding-inline:0}
@@ -88,7 +83,7 @@ h1{font-size:34px}
 <main class="wrap">
 <div id="racks"></div><div id="list" hidden></div>
 <section id="empty" hidden>
- <div class="row" aria-hidden="true"><span class="can"><i style="height:95%;background:#16a048"></i></span><span class="can"><i style="height:76%;background:#f7a808"></i></span><span class="AAA"><span class="can"><i style="height:89%;background:#b0cc20"></i></span></span><span class="AAA"><span class="can"><i style="height:40%;background:#d6181f"></i></span></span></div>
+ <div class="row" id="demo" aria-hidden="true"></div>
  <h2>Add your first cells</h2><p>Enter the ID on each cell, then log the capacity your charger reports whenever you run a test.</p>
 </section>
 <button id="showRet" hidden></button>
@@ -111,6 +106,7 @@ select.f option{background:var(--card)}
 .go{background:var(--act);color:var(--acton)}.sec{border:1.5px solid var(--line);color:var(--ink)}.del{color:var(--bad)}
 button:disabled{opacity:.5}
 .err{color:var(--bad);font-weight:700}.err:empty{display:none}
+.case{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.case>span{grid-column:1/-1;font-size:14px;font-weight:700;color:var(--mute)}.case label{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;color:var(--ink);cursor:pointer}.case label:has(:checked){border:2.5px solid var(--act)}.case label:has(:focus-visible){outline:3px solid #ffd54a;outline-offset:2px}.case input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}.case i{width:24px;height:24px;border-radius:50%;background:#33466d;border:4px solid #fff;outline:1px solid #8b99b3}.case i.k{border-color:#000}
 .hint{color:var(--mute);font-size:14px}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
 h3{font-size:18px;margin:24px 0 10px;font-weight:900}
@@ -122,6 +118,7 @@ h3{font-size:18px;margin:24px 0 10px;font-weight:900}
  <label class="wide" data-one>Cell ID, exactly as labelled<input id="aId" maxlength="30" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
  <label>Type<select class="f" id="aModel"></select></label>
  <label>Size<select class="f" id="aSize"><option>AA</option><option>AAA</option></select></label>
+ <div class="wide case" role="radiogroup" aria-label="Casing"><span>Casing</span><label><input type="radio" name="aCase" value="white" checked><i></i>White</label><label><input type="radio" name="aCase" value="black"><i class="k"></i>Black</label></div>
  <label>Rated capacity (mAh)<input id="aRated" type="number" inputmode="numeric"></label>
  <label>Year acquired, optional<input id="aYear" type="number" inputmode="numeric" placeholder="e.g. 2021"></label>
  <label data-many>How many<input id="aCount" type="number" inputmode="numeric" value="4"></label>
@@ -137,6 +134,7 @@ h3{font-size:18px;margin:24px 0 10px;font-weight:900}
 .lrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .lrow b{display:block;line-height:1.2;overflow-wrap:anywhere}.lrow small{color:var(--mute);font-size:13px}
 .lhead{font-size:14px;font-weight:700;color:var(--mute);border:0}
+#lgF.nores .lrow{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}#lgF.nores .lrow>:nth-child(3){display:none}
 #lgF{display:block}#lgF .go{width:100%;margin-top:14px;position:sticky;bottom:10px}
 </style>
 <dialog id="logDlg" aria-labelledby="logH"><div class="top"><h2 id="logH">Log tests</h2><button data-close>Close</button></div><div class="in">
@@ -146,7 +144,7 @@ h3{font-size:18px;margin:24px 0 10px;font-weight:900}
  <label class="wide">Charger mode<select class="f" id="lMode"><option value="refresh">Refresh &amp; Analyze</option><option value="discharge">Discharge</option><option value="breakin">Break-in</option><option value="">Other or not sure</option></select></label>
  <label id="lAAb">AA discharge rate (A)<input id="lAA" type="number" inputmode="decimal" step="any" placeholder="e.g. 0.4"></label>
  <label id="lAAAb">AAA discharge rate (A)<input id="lAAA" type="number" inputmode="decimal" step="any" placeholder="e.g. 0.2"></label></div>
- <p class="hint" style="padding:10px 0">Use the same mode and rate each time so results compare. Fill in only the cells you tested; resistance and rate are optional.</p>
+ <p class="hint" style="padding:10px 0">Fill in only the cells you tested. Use the same mode and rate each time so results compare.</p>
  <div class="lrow lhead"><span>Cell</span><span>Capacity, mAh</span><span>Resist., mΩ</span></div>
  <div id="lRows"></div>
  <p class="err" id="lErr" role="alert"></p>
@@ -169,7 +167,7 @@ details{border-top:1px solid var(--line);margin-top:22px}summary{min-height:48px
  <h3 id="tH">Add a test</h3>
  <form id="tF" novalidate>
   <label>Capacity (mAh)<input id="tMah" type="number" inputmode="numeric"></label>
-  <label>Resistance (mΩ), optional<input id="tMo" type="number" inputmode="decimal" step="any"></label>
+  <label id="tMoB">Resistance (mΩ), optional<input id="tMo" type="number" inputmode="decimal" step="any"></label>
   <label>Charger mode<select class="f" id="tMode"><option value="refresh">Refresh &amp; Analyze</option><option value="discharge">Discharge</option><option value="breakin">Break-in</option><option value="">Other or not sure</option></select></label>
   <label id="tRateB">Discharge rate (A)<input id="tRate" type="number" inputmode="decimal" step="any"></label>
   <label>Date<input id="tDate" type="date"></label>
@@ -184,6 +182,7 @@ details{border-top:1px solid var(--line);margin-top:22px}summary{min-height:48px
   <label>Rated capacity (mAh)<input id="dRated" type="number" inputmode="numeric"></label>
   <label>Type<input id="dModel" maxlength="40" autocomplete="off"></label>
   <label>Year acquired<input id="dYear" type="number" inputmode="numeric"></label>
+  <div class="wide case" role="radiogroup" aria-label="Casing"><span>Casing</span><label><input type="radio" name="dCase" value="white" checked><i></i>White</label><label><input type="radio" name="dCase" value="black"><i class="k"></i>Black</label></div>
   <label class="wide">Where it's used<input id="dPlace" maxlength="60" autocomplete="off"></label>
   <label class="wide">Notes<textarea id="dNotes" rows="2" maxlength="500"></textarea></label>
   <p class="wide err" id="dErr" role="alert"></p>
@@ -199,8 +198,15 @@ details{border-top:1px solid var(--line);margin-top:22px}summary{min-height:48px
  <h3>How to use it</h3>
  <ul>
   <li><strong>Add cells</strong> with the ID written on each one, its make and its rated capacity.</li>
-  <li><strong>Log tests</strong> after running a test on the charger: capacity in mAh, and resistance in mΩ if you have it. Use the same mode and rate each time so results compare.</li>
+  <li><strong>Log tests</strong> after running a test on the charger: capacity in mAh, and for modes that show it, resistance in mΩ. Use the same mode and rate each time so results compare.</li>
   <li><strong>Tap a cell</strong> to see its history, add a test or edit it. Retire a cell to hide it and keep its history.</li>
+ </ul>
+ <h3>How to read the dials</h3>
+ <ul>
+  <li>The label is in the middle and the <strong>latest mAh</strong> is below it.</li>
+  <li>The bar shows how much of its rated capacity the cell still holds, from empty to full. It goes from green at full, through amber, to red at half.</li>
+  <li>The rim is the cell's casing, <strong>white or black</strong>.</li>
+  <li><strong>Matched pairs</strong> puts the closest two cells of the same type together, highest capacity first. For four, pick two pairs next to each other.</li>
  </ul>
  <h3>Where your data is kept</h3>
  <p>Everything you enter stays on this device, inside this app. There's no account, nothing is uploaded, and nobody else can see it. If someone else installs the app, they start with their own empty copy.</p>
@@ -273,9 +279,16 @@ const pct=c=>last(c)&&c.rated?Math.round(last(c).mah/c.rated*100):null;
 const RED=1/2,STOPS=[[214,24,31],[236,92,18],[247,168,8],[176,204,32],[22,160,72]];
 const tint=(mah,rated)=>{if(!rated)return'var(--ok)';const t=Math.max(0,Math.min(1,Math.floor((mah/rated-RED)/(1-RED)*10+1e-6)/10))*4,i=Math.min(3,Math.floor(t)),f=t-i;
  return'rgb('+STOPS[i].map((v,k)=>Math.round(v+(STOPS[i+1][k]-v)*f)).join(',')+')'};
+/* dial: 270 degrees clockwise with the gap at the bottom, empty to rated, a mark at every tenth. The rim is the cell's casing;
+   black gets a fine light edge so it shows on the dark ground */
+const at=(rad,a)=>{a=(a-90)*Math.PI/180;return(50+rad*Math.cos(a)).toFixed(1)+' '+(50+rad*Math.sin(a)).toFixed(1)};
+const arc=(rad,t)=>`M${at(rad,-135)}A${rad} ${rad} 0 ${t>2/3?1:0} 1 ${at(rad,-135+270*t)}`;
+const MARKS=Array.from({length:11},(_,i)=>`M${at(i%5?39.5:36.5,-135+27*i)}L${at(42.5,-135+27*i)}`).join('');
+const dial=(black,part,colour,label,value)=>`<span class="dial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47.5" fill="#040f26" stroke="${black?'#b9c6de':'#fff'}" stroke-width="${black?1:4}"/>${black?'<circle cx="50" cy="50" r="45" fill="none" stroke="#000" stroke-width="4"/>':''}<path d="${arc(39.5,1)}" fill="none" stroke="#33466d" stroke-width="6"/>${part>0?`<path d="${arc(39.5,Math.min(1,part))}" fill="none" style="stroke:${colour}" stroke-width="6"/>`:''}<path d="${MARKS}" stroke="#fff" stroke-width="1.3"/></svg><b><span>${label.split(/\s+/).map(w=>w.length>8?esc(w):`<u>${esc(w)}</u>`).join(' ')}</span></b><em>${value}</em></span>`;
+const isBlack=c=>c.casing==='black',proLike=m=>/\bpro\b/i.test(m);
 const key=l=>{const rs=new Set(l.filter(c=>c.rated).map(c=>c.rated));if(!rs.size)return'';const one=rs.size===1?[...rs][0]:0,R=one||20;
  return`<div class="key"><span>${one?nf(Math.round(one*RED/10)*10)+' or less':'50% or less'}</span><i>${Array.from({length:11},(_,k)=>`<u style="background:${tint(R*(RED+(1-RED)*k/10),R)}"></u>`).join('')}</i><span>${one?nf(one)+'+ mAh':'Rated or more'}</span></div>`};
-const clean=(id,d)=>({id,label:String(d.label??'?'),size:d.size==='AAA'?'AAA':'AA',model:String(d.model??''),rated:+d.rated||0,place:String(d.place??''),notes:String(d.notes??''),since:isDate(d.since)?d.since:'',year:okYear(+d.year)?+d.year:isDate(d.since)&&d.year===undefined?+d.since.slice(0,4):null,retired:!!d.retired,
+const clean=(id,d)=>({id,label:String(d.label??'?'),size:d.size==='AAA'?'AAA':'AA',model:String(d.model??''),rated:+d.rated||0,place:String(d.place??''),notes:String(d.notes??''),since:isDate(d.since)?d.since:'',year:okYear(+d.year)?+d.year:isDate(d.since)&&d.year===undefined?+d.since.slice(0,4):null,retired:!!d.retired,casing:d.casing==='black'||d.casing==='white'?d.casing:proLike(String(d.model??''))?'black':'white',
  readings:order((Array.isArray(d.readings)?d.readings:[]).filter(r=>r&&isDate(r.d)&&+r.mah>0).map(r=>({id:String(r.id||uid()),d:r.d,t:+r.t||0,mah:+r.mah,mo:+r.mo>0?+r.mo:null,note:String(r.note??''),mode:MODE[r.mode]?r.mode:'',rate:+r.rate>0?+r.rate:null})))});
 const body=c=>{const{id,...b}=c;return b};
 const byLabel=(a,b)=>a.label.localeCompare(b.label,'en',{numeric:true});
@@ -310,8 +323,7 @@ function matched(list,one){const t=list.filter(last),un=list.filter(c=>!last(c))
  for(const k of new Set(t.map(kind))){const[p,o]=pairUp(t.filter(c=>kind(c)===k));ps.push(...p);odd.push(...o)}
  const avg=g=>g.reduce((n,c)=>n+mah(c),0)/g.length;
  const all=[...ps,...odd.map(c=>[c])].sort((a,b)=>avg(b)-avg(a)||byLabel(a[0],b[0]));
- const box=(g,txt)=>`<div class="pr" style="--n:${g.length}"><div>${g.map(one).join('')}</div><p>${txt}</p></div>`;
- return(t.length?`<div class="prs">${all.map(g=>box(g,g.length<2?'No pair yet':apart(g)?nf(apart(g))+' mAh apart':'Same mAh')).join('')}</div>`:'')
+ return(t.length?`<div class="prs">${all.map(g=>`<div class="pr">${g.map(one).join('')}</div>`).join('')}</div>`:'')
   +(un.length?`<h3 class="rt">Not tested yet</h3><div class="cells">${un.map(one).join('')}</div>`:'')}
 
 /* list */
@@ -337,6 +349,7 @@ $('oldGo').onclick=async()=>{const b=$('oldGo'),l=oldRated().map(c=>[c.id,c.rate
  try{for(const[id,,n]of l)await ref(id).update({rated:n});toast(plural(l.length)+' updated',async()=>{for(const[id,o]of l)await ref(id).update({rated:o})})}catch(e){toast(errText(e))}b.disabled=false};
 
 /* rack */
+$('demo').innerHTML=[[0,.97,'A1',1940],[0,.76,'A2',1520],[1,.94,'PRO 1',2350],[0,.55,'A3',1100]].map(([k,p,n,v])=>dial(k,p,tint(p,1),n,v)).join('');
 function render(){
  drawOld();
  const act=cells.filter(c=>!c.retired),ret=cells.length-act.length;
@@ -348,10 +361,10 @@ function render(){
  else if(live)$('sum').textContent='No cells yet.';
  const s={match:byLabel,label:byLabel,high:(a,b)=>(last(b)?.mah??0)-(last(a)?.mah??0)||byLabel(a,b),weak:(a,b)=>(last(a)?.mah??1e9)-(last(b)?.mah??1e9)||byLabel(a,b),age:(a,b)=>(a.year||9999)-(b.year||9999)||byLabel(a,b),old:(a,b)=>(last(a)?.d||'').localeCompare(last(b)?.d||'')||byLabel(a,b)}[sort];
  const one=c=>{const p=pct(c),l=last(c);
-  return `<button class="cell ${c.size}" data-id="${esc(c.id)}"><span class="can">${p==null?'':`<i style="height:${Math.max(4,Math.min(100,p)*.955)}%;background:${tint(l.mah,c.rated)}"></i>`}</span><b>${esc(c.label)}</b>${l?`<span>${nf(l.mah)}</span><em>${p==null?'mAh':p+'%'}</em>`:'<em>Not tested</em>'}</button>`};
+  return `<button class="cell" data-id="${esc(c.id)}" aria-label="${esc(c.label)}, ${l?nf(l.mah)+' mAh'+(p==null?'':', '+p+'% of rated'):'not tested'}, ${c.casing} casing">${dial(isBlack(c),l&&c.rated?l.mah/c.rated:0,l?tint(l.mah,c.rated):'',c.label,l?l.mah:'–')}</button>`};
  const rack=(t,list,sub,sets)=>list.length?`<section class="rack"><h2>${t}<small>${sub}</small></h2>${key(list)}${sets?sets(list,one):`<div class="cells">${list.sort(s).map(one).join('')}</div>`}</section>`:'';
  const f=cells.filter(c=>filter==='all'||c.size===filter);
- const h=['AA','AAA'].map(z=>rack(z,f.filter(c=>c.size===z&&!c.retired),'latest mAh, and % of rated',sort==='match'&&matched)).join('')+(showRet?rack('Retired',f.filter(c=>c.retired),'kept for the record'):'');
+ const h=['AA','AAA'].map(z=>rack(z,f.filter(c=>c.size===z&&!c.retired),'latest mAh',sort==='match'&&matched)).join('')+(showRet?rack('Retired',f.filter(c=>c.retired),'kept for the record'):'');
  $('racks').innerHTML=h||(has?'<p style="padding-top:28px">No cells in use at this size.</p>':'');
  const li=view==='list'&&has;for(const b of $('view').children)b.setAttribute('aria-pressed',b.dataset.v===view);
  $('list').hidden=$('find').hidden=!li;$('racks').hidden=$('sort').hidden=li;if(li)drawList();
@@ -366,6 +379,7 @@ for(const d of document.querySelectorAll('dialog')){d.querySelector('[data-close
 /* add */
 $('aModel').innerHTML=MODELS.map(m=>`<option>${m[0]}</option>`).join('');
 function nextNum(){const pre=$('aPre').value.trim();let n=0;for(const c of cells)if(c.label.startsWith(pre)){const r=c.label.slice(pre.length);if(/^\d+$/.test(r))n=Math.max(n,+r)}$('aFrom').value=n+1}
+const getCase=n=>document.querySelector(`[name=${n}]:checked`).value,setCase=(n,v)=>{document.querySelector(`[name=${n}][value=${v}]`).checked=true};
 function preset(){const m=MODELS[$('aModel').selectedIndex];$('aRated').value=m[$('aSize').value==='AA'?1:2];}
 function names(){const n=Math.floor(+$('aCount').value),f=Math.floor(+$('aFrom').value),p=$('aPre').value.trim();return n>0&&n<=48&&f>=0?Array.from({length:n},(_,i)=>p+(f+i)):[]}
 function prev(){const n=names();$('aPrev').textContent=n.length?'Creates '+(n.length>3?n[0]+' to '+n[n.length-1]:n.join(', '))+'.':''}
@@ -375,7 +389,7 @@ function setHow(){const m=how==='many';for(const e of document.querySelectorAll(
 $('aHow').onclick=e=>{const v=e.target.dataset.v;if(v){how=v;ls.set('bl-add',v);setHow()}};
 $('aId').oninput=()=>{$('aErr').textContent='';if($('aId').value)$('aOk').hidden=true};
 $('openAdd').onclick=()=>{setHow();$('aId').value='';$('aPre').value=$('aSize').value==='AA'?'AA-':'AAA-';preset();nextNum();prev();$('addDlg').showModal();if(how==='one')$('aId').focus()};
-$('aModel').onchange=preset;
+$('aModel').onchange=()=>{preset();setCase('aCase',proLike($('aModel').value)?'black':'white')};
 $('aSize').onchange=()=>{preset();if(/^A{2,3}-$/.test($('aPre').value.trim()))$('aPre').value=$('aSize').value+'-';nextNum();prev()};
 $('aPre').oninput=()=>{nextNum();prev()};$('aCount').oninput=$('aFrom').oninput=prev;
 $('addF').onsubmit=e=>{e.preventDefault();act($('aGo'),$('aErr'),async()=>{
@@ -385,7 +399,7 @@ $('addF').onsubmit=e=>{e.preventDefault();act($('aGo'),$('aErr'),async()=>{
  const by=badYear($('aYear'));if(by)return by;const year=+$('aYear').value||null;
  const dup=n.find(x=>cells.some(c=>c.label===x));if(dup)return dup+' already exists. '+(one?'Each cell needs its own ID.':'Change the label or first number.');
  const size=$('aSize').value,mi=$('aModel').value;
- for(const label of n)await ref(uid()).set({label,size,model:mi==='Other'?'':mi,rated,place:'',notes:'',since:'',year,retired:false,readings:[]});
+ for(const label of n)await ref(uid()).set({label,size,model:mi==='Other'?'':mi,rated,place:'',notes:'',since:'',year,casing:getCase('aCase'),retired:false,readings:[]});
  if(one){$('aId').value='';$('aOk').textContent=id+' added ('+size+'). Enter the next ID, or close.';$('aOk').hidden=false;$('aId').focus();return}
  $('addDlg').close();toast(n.length+(n.length===1?' cell added':' cells added'))})};
 
@@ -395,12 +409,13 @@ $('lDate').oninput=()=>lTouched=true;
 $('openLog').onclick=()=>{$('lErr').textContent='';$('lDate').value=today();$('lDate').max=today();lTouched=false;$('lSize').value=filter;$('lMode').value=saved('mode')??'refresh';$('lAA').value=saved('rate-AA')||'';$('lAAA').value=saved('rate-AAA')||'';
  $('lRows').innerHTML=cells.filter(c=>!c.retired).sort(byLabel).map(c=>`<div class="lrow" data-id="${esc(c.id)}" data-z="${c.size}"><span><b>${esc(c.label)}</b><small>${last(c)?'Last '+nf(last(c).mah):'Not tested'}</small></span><input id="m-${esc(c.id)}" type="number" inputmode="numeric" aria-label="${esc(c.label)} capacity, mAh"><input id="o-${esc(c.id)}" type="number" inputmode="decimal" step="any" aria-label="${esc(c.label)} resistance, milliohms"></div>`).join('');
  lFilter();$('logDlg').showModal()};
-function lFilter(){const v=$('lSize').value;for(const r of $('lRows').children)r.hidden=v!=='all'&&r.dataset.z!==v;const b=$('lMode').value==='breakin';$('lAAb').hidden=b||v==='AAA';$('lAAAb').hidden=b||v==='AA'}
+const noRes=m=>m==='discharge';/* the charger doesn't show resistance at the end of a discharge */
+function lFilter(){$('lgF').classList.toggle('nores',noRes($('lMode').value));const v=$('lSize').value;for(const r of $('lRows').children)r.hidden=v!=='all'&&r.dataset.z!==v;const b=$('lMode').value==='breakin';$('lAAb').hidden=b||v==='AAA';$('lAAAb').hidden=b||v==='AA'}
 $('lSize').onchange=$('lMode').onchange=lFilter;
 const check=(m,o,d)=>!(m>0&&m<=20000)?'Enter a capacity in mAh, such as 1870.':!(o===''||+o>0&&+o<=10000)?'Resistance should be a number in mΩ, or left blank.':!isDate(d)?'Enter a valid date.':d>today()?'The date is in the future.':'';
 $('lgF').onsubmit=e=>{e.preventDefault();act($('lGo'),$('lErr'),async()=>{
  const d=lTouched?$('lDate').value:today(),jobs=[];
- for(const r of $('lRows').children){const[m,o]=r.querySelectorAll('input');if(!m.value&&!o.value&&!m.validity.badInput&&!o.validity.badInput)continue;
+ for(const r of $('lRows').children){const[m,oBox]=r.querySelectorAll('input'),o=noRes($('lMode').value)?{value:'',validity:{}}:oBox;if(!m.value&&!o.value&&!m.validity.badInput&&!o.validity.badInput)continue;
   const bad=o.validity.badInput?'Resistance should be a number in mΩ, or left blank.':check(+m.value,o.value,d);if(bad){r.hidden=false;m.focus();return r.querySelector('b').textContent+': '+bad}jobs.push([r,m,o])}
  if(!jobs.length)return'Enter a capacity for at least one cell.';
  const mode=$('lMode').value,bi=mode==='breakin',br=bi?'':badRate($('lAA'))||badRate($('lAAA'));if(br)return br;
@@ -411,13 +426,13 @@ $('lgF').onsubmit=e=>{e.preventDefault();act($('lGo'),$('lErr'),async()=>{
 
 /* one cell */
 let tTouched=false;$('tDate').oninput=()=>tTouched=true;
-function tShow(){$('tRateB').hidden=$('tMode').value==='breakin'}
+function tShow(){const old=editing&&get()?.readings.find(x=>x.id===editing);$('tMoB').hidden=noRes($('tMode').value)&&!old?.mo;$('tRateB').hidden=$('tMode').value==='breakin'}
 $('tMode').onchange=tShow;
 function resetT(){editing=null;tTouched=false;$('tF').reset();$('tMode').value=saved('mode')??'refresh';$('tRate').value=get()?saved('rate-'+get().size)||'':'';tShow();$('tDate').value=today();$('tDate').max=today();$('tH').textContent='Add a test';$('tGo').textContent='Save test';$('tCancel').hidden=true;$('tErr').textContent=''}
 $('tCancel').onclick=resetT;
 const get=()=>cells.find(c=>c.id===cur);
 function openCell(id){cur=id;const c=get();if(!c)return;resetT();$('dErr').textContent='';$('dBox').open=false;
- $('dLabel').value=c.label;$('dRated').value=c.rated||'';$('dModel').value=c.model;$('dYear').value=c.year||'';$('dPlace').value=c.place;$('dNotes').value=c.notes;
+ $('dLabel').value=c.label;$('dRated').value=c.rated||'';$('dModel').value=c.model;$('dYear').value=c.year||'';$('dPlace').value=c.place;$('dNotes').value=c.notes;setCase('dCase',c.casing);
  $('cellDlg').showModal();$('cellDlg').scrollTop=0;drawCell()}
 function drawCell(){const c=get();if(!c){if($('cellDlg').open)$('cellDlg').close();return}
  const l=last(c),f=c.readings[0],p=pct(c);$('cH').textContent=c.label;
@@ -443,7 +458,7 @@ function chart(svg,pts,rated,unit){const W=svg.clientWidth,H=svg.clientHeight;if
 const ro=new ResizeObserver(()=>{if(cur)drawCell()});ro.observe($('cellDlg'));
 
 $('tF').onsubmit=e=>{e.preventDefault();act($('tGo'),$('tErr'),async()=>{const c=get();if(!c)return;
- const o=$('tMo').value,d=tTouched||editing?$('tDate').value:today(),bad=$('tMo').validity.badInput?'Resistance should be a number in mΩ, or left blank.':check(+$('tMah').value,o,d);if(bad)return bad;const mode=$('tMode').value,bi=mode==='breakin',br=bi?'':badRate($('tRate'));if(br)return br;
+ const hid=$('tMoB').hidden,o=hid?'':$('tMo').value,d=tTouched||editing?$('tDate').value:today(),bad=!hid&&$('tMo').validity.badInput?'Resistance should be a number in mΩ, or left blank.':check(+$('tMah').value,o,d);if(bad)return bad;const mode=$('tMode').value,bi=mode==='breakin',br=bi?'':badRate($('tRate'));if(br)return br;
  const old=c.readings.find(r=>r.id===editing),r={id:old?old.id:uid(),d,t:old?old.t:Date.now(),mah:+$('tMah').value,mo:o?+o:null,note:$('tNote').value.trim(),mode,rate:bi?null:+$('tRate').value||null};
  if(!old){ls.set('bl-mode',mode);if(!bi)ls.set('bl-rate-'+c.size,$('tRate').value)}
  await ref(c.id).update({readings:order([...c.readings.filter(x=>x.id!==r.id),r])});resetT();if(!old)$('cellDlg').close();toast(old?'Test updated':c.label+' test saved')})};
@@ -453,14 +468,14 @@ $('hist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;cons
   toast('Test deleted',()=>{const n=cells.find(x=>x.id===id);return ref(id).update({readings:order([...n.readings,r])})})})};
 $('dF').onsubmit=e=>{e.preventDefault();act($('dGo'),$('dErr'),async()=>{const label=$('dLabel').value.trim(),rated=+$('dRated').value;
  if(!label)return'Give the cell a label.';if(!(rated>0))return'Enter the rated capacity in mAh.';const by=badYear($('dYear'));if(by)return by;if(cells.some(c=>c.id!==cur&&c.label===label))return label+' is already used by another cell.';
- await ref(cur).update({label,rated,model:$('dModel').value.trim(),year:+$('dYear').value||null,place:$('dPlace').value.trim(),notes:$('dNotes').value.trim()});toast('Details saved')})};
+ await ref(cur).update({label,rated,model:$('dModel').value.trim(),year:+$('dYear').value||null,place:$('dPlace').value.trim(),notes:$('dNotes').value.trim(),casing:getCase('dCase')});toast('Details saved')})};
 $('dRet').onclick=()=>act($('dRet'),$('dErr'),async()=>{const c=get();await ref(c.id).update({retired:!c.retired});toast(c.retired?'Back in use':'Cell retired')});
 $('dDel').onclick=()=>act($('dDel'),$('dErr'),async()=>{const c=get();await ref(c.id).delete();$('cellDlg').close();toast(c.label+' deleted',()=>ref(c.id).set(body(c)))});
 
 /* backup */
 const dump=()=>JSON.stringify({app:'battery-log',version:1,exported:new Date().toISOString(),cells:[...cells].sort(byLabel)},null,1);
 const csv=()=>{const q=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
- return '﻿'+[['Label','Size','Type','Rated mAh','Year acquired','Date','Capacity mAh','% of rated','Resistance mOhm','Charger mode','Discharge A','Note','Used in','Retired'],...[...cells].sort(byLabel).flatMap(c=>(c.readings.length?c.readings:[{}]).map(r=>[c.label,c.size,c.model,c.rated,c.year,r.d,r.mah,r.mah&&c.rated?Math.round(r.mah/c.rated*100):'',r.mo,MODE[r.mode],r.rate,r.note,c.place,c.retired?'yes':'no']))].map(r=>r.map(q).join(',')).join('\r\n')};
+ return '﻿'+[['Label','Size','Type','Rated mAh','Year acquired','Date','Capacity mAh','% of rated','Resistance mOhm','Charger mode','Discharge A','Note','Used in','Retired','Casing'],...[...cells].sort(byLabel).flatMap(c=>(c.readings.length?c.readings:[{}]).map(r=>[c.label,c.size,c.model,c.rated,c.year,r.d,r.mah,r.mah&&c.rated?Math.round(r.mah/c.rated*100):'',r.mo,MODE[r.mode],r.rate,r.note,c.place,c.retired?'yes':'no',c.casing]))].map(r=>r.map(q).join(',')).join('\r\n')};
 function lastBk(){const l=ls.get('bl-backup');$('bLast').textContent=l&&isDate(l)?'Last backup from this device: '+fmt(l)+'.':'No backup saved from this device yet.'}
 const fileOf=(ext,data,type)=>new File([data],'battery-log-'+today()+'.'+ext,{type});
 const probe=()=>{try{return!!navigator.canShare?.({files:[fileOf('txt','x','text/plain')]})}catch{return false}};
